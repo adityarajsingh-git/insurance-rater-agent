@@ -498,3 +498,15 @@ button.chip { cursor: pointer; }
 .grid-focus { margin-bottom: 12px; }
 .grid-table tr.cited td { background: var(--warn-bg); box-shadow: inset 0 1px 0 var(--warn-line), inset 0 -1px 0 var(--warn-line); font-weight: 600; }
 .grid-table tr.cited td:first-child { box-shadow: inset 3px 0 0 var(--warn), inset 0 1px 0 var(--warn-line), inset 0 -1px 0 var(--warn-line); }
+
+dialog.shortcuts { border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; width: min(440px, calc(100vw - 32px)); box-shadow: var(--shadow-lg); color: var(--text); background: var(--panel); }
+dialog.shortcuts::backdrop { background: rgb(15 23 42 / .4); }
+.shortcuts-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.shortcuts-head h2 { font-size: 16px; }
+.shortcut-list { margin: 0; display: grid; gap: 2px; }
+.shortcut-list > div { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.shortcut-list dt, .shortcut-list dd { margin: 0; }
+.shortcut-list dt { display: flex; align-items: center; gap: 4px; }
+.shortcut-list .then { color: var(--muted); font-size: 11px; margin: 0 4px; }
+kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: center; padding: 2px 6px; border: 1px solid var(--border-strong, var(--border)); border-bottom-width: 2px; border-radius: 6px; background: var(--sunken); color: var(--text); }
+.shortcut-note { margin: 12px 0 0; font-size: 12px; }

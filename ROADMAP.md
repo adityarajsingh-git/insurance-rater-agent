@@ -29,4 +29,4 @@
 ## Product
 - [ ] Upload-a-grid flow for a new month's workbook `(owner)`
 - [ ] Sign-in and per-user history `(owner)`
-- [ ] Keyboard shortcuts (n new, / search, j/k move through history) with a help dialog
+- [x] Keyboard shortcuts (n new, / search, j/k move through history, g-chords for screens, ? help dialog)

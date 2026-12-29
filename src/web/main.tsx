@@ -11,6 +11,8 @@ import { Portfolio } from './Portfolio';
 const GridExplorer = lazy(() => import('./GridExplorer').then((m) => ({ default: m.GridExplorer })));
 const Lookup = lazy(() => import('./Lookup').then((m) => ({ default: m.Lookup })));
 import { RunDetail } from './RunDetail';
+import { ShortcutsHelp } from './ShortcutsHelp';
+import { actionFor, stepId } from './shortcuts';
 import { Icon, toneOf } from './ui';
 import './styles.css';
 
@@ -32,6 +34,8 @@ function App() {
   const [queue, setQueue] = useState<QueueItem[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [help, setHelp] = useState(false);
+  const searchInput = useRef<HTMLInputElement>(null);
   const localPdfs = useRef(new Map<string, Blob>()); // files picked in this tab, so viewing them needs no download
   const fileInput = useRef<HTMLInputElement>(null);
   const selectedRef = useRef(selectedId);
@@ -317,11 +321,33 @@ function App() {
     };
   });
 
+  // Keyboard shortcuts. The ref keeps the listener registered once while it reads the latest list, selection and busy state.
+  const keys = useRef({ ids: [] as string[], selectedId, busy, choose: () => {} });
+  const afterG = useRef(0);
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (document.querySelector('dialog[open]')) return;
+      const act = actionFor({ key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, target: e.target as HTMLElement | null }, Date.now() - afterG.current < 1200);
+      afterG.current = act === 'g' ? Date.now() : 0;
+      if (!act || act === 'g') return;
+      e.preventDefault();
+      const k = keys.current;
+      if (act === 'help') setHelp(true);
+      else if (act === 'new') !k.busy && k.choose();
+      else if (act === 'search') (setDrawer(true), setTimeout(() => searchInput.current?.focus()));
+      else if (act === 'next' || act === 'prev') { const id = stepId(k.ids, k.selectedId, act === 'next' ? 1 : -1); if (id && id !== k.selectedId) location.hash = id; }
+      else location.hash = { home: '', portfolio: PORTFOLIO, lookup: LOOKUP, grids: GRIDS }[act];
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, []);
+
   const chooseFile = () => fileInput.current?.click();
   // Uploads cut short need the original file, so only failed and awaiting-text runs can be resumed in bulk.
   const stuck = stuckRuns(runs);
   const queueActive = queue?.some((i) => i.state === 'waiting' || i.state === 'working') ?? false;
   const visible = runs?.filter((s) => matchesQuery(s, query)) ?? null;
+  keys.current = { ids: visible?.map((r) => r.id) ?? [], selectedId, busy, choose: chooseFile };
   const jobElsewhere = job && job.runId && job.runId !== selectedId ? job : null;
 
   return (
@@ -360,10 +386,15 @@ function App() {
         <a className={`button ghost portfolio-link${selectedId === GRIDS ? ' active' : ''}`} href={`#${GRIDS}`} aria-current={selectedId === GRIDS ? 'page' : undefined}>
           <Icon name="file" size={16} /> <span className="hide-sm">Grids</span>
         </a>
+        <button className="icon-button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
+          <Icon name="question" size={18} />
+        </button>
         <button className="primary" onClick={chooseFile} disabled={busy}>
           <Icon name="plus" size={16} /> <span className="hide-sm">New analysis</span>
         </button>
       </header>
+
+      <ShortcutsHelp open={help} onClose={() => setHelp(false)} />
 
       <aside className="sidebar" aria-label="Analysis history">
         <div className="sidebar-head">
@@ -375,7 +406,7 @@ function App() {
         </div>
         <label className="search">
           <Icon name="search" size={15} />
-          <input type="search" placeholder="Search file, insurer, status" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search history" />
+          <input ref={searchInput} type="search" placeholder="Search file, insurer, status" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search history" />
         </label>
         {jobElsewhere && (
           <button className="job-pill" onClick={() => select(jobElsewhere.runId!)}>
