@@ -1,0 +1,74 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { analyse } from '../../src/core/agent';
+import type { PageText } from '../../src/core/types';
+import type { RunRecord } from '../../src/server/runs';
+import { csvCell, filterRows, mapLimit, toCsv, toRow, totals } from '../../src/web/portfolio-data';
+
+const SAMPLES = ['pvt-car-satp-go-digit', 'pvt-car-comprehensive-reliance', 'pvt-car-comprehensive-hdfc-ergo', 'pvt-car-satp-tata-aig'];
+
+const run = (name: string, i: number): RunRecord => {
+  const pages: PageText[] = JSON.parse(readFileSync(`tests/fixtures/ocr/${name}.json`, 'utf8'));
+  return {
+    id: `id${i}`, createdAt: '2026-03-0' + (i + 1) + 'T10:00:00Z', updatedAt: '', fileName: `${name}.pdf`, fileSize: 1, sha256: '', chunkCount: 1,
+    uploadedChunks: [0], status: 'analysed', pages, overrides: {}, analyses: [analyse(pages)], error: null,
+  };
+};
+const rows = SAMPLES.map((n, i) => toRow(run(n, i)));
+
+describe('portfolio rows and totals', () => {
+  it('uses the settled brokerage of the sample policies', () => {
+    expect(rows.map((r) => r.brokerage)).toEqual([1007.72, 824.95, null, 818.52]);
+    expect(rows[2]).toMatchObject({ status: 'ambiguous', needsAnswer: true, odBrokerage: null });
+  });
+  it('totals settled amounts only and counts the unsettled policy', () => {
+    const t = totals(rows);
+    expect(t).toMatchObject({ policies: 4, brokerage: 2651.19, unsettled: 1 });
+    expect(t.byInsurer[0]).toMatchObject({ insurer: 'godigit', brokerage: 1007.72 });
+  });
+  it('filters by insurer and status', () => {
+    expect(filterRows(rows, { insurer: 'hdfc-ergo', status: 'all' })).toHaveLength(1);
+    expect(filterRows(rows, { insurer: 'all', status: 'needs_answer' }).map((r) => r.insurer)).toEqual(['hdfc-ergo']);
+    expect(filterRows(rows, { insurer: 'all', status: 'resolved' })).toHaveLength(3);
+    expect(filterRows(rows, { insurer: 'godigit', status: 'needs_answer' })).toEqual([]);
+  });
+  it('rows for runs without an analysis carry the run status', () => {
+    const r = toRow({ ...run(SAMPLES[0], 0), analyses: [], status: 'awaiting_text' });
+    expect(r).toMatchObject({ status: 'awaiting_text', insurer: null, brokerage: null });
+    expect(totals([r])).toMatchObject({ brokerage: 0, unsettled: 1 });
+  });
+});
+
+describe('csv export', () => {
+  it('quotes commas, quotes and newlines, and neutralises formula starts', () => {
+    expect(csvCell('a,b')).toBe('"a,b"');
+    expect(csvCell('say "hi"')).toBe('"say ""hi"""');
+    expect(csvCell('=SUM(A1)')).toBe("'=SUM(A1)");
+    expect(csvCell(null)).toBe('');
+    expect(csvCell(-5)).toBe('-5'); // numbers are never prefixed
+  });
+  it('writes a header and one line per row', () => {
+    const lines = toCsv(rows).trimEnd().split('\r\n');
+    expect(lines).toHaveLength(5);
+    expect(lines[0]).toMatch(/^File,Analysed on,Insurer/);
+    expect(lines[1]).toContain('pvt-car-satp-go-digit.pdf,2026-03-01,Go Digit');
+    expect(lines[1].endsWith(',1007.72')).toBe(true);
+    expect(lines[3].endsWith(',')).toBe(true); // ambiguous: empty total
+  });
+});
+
+describe('mapLimit', () => {
+  it('keeps order and never exceeds the limit', async () => {
+    let live = 0;
+    let peak = 0;
+    const out = await mapLimit([1, 2, 3, 4, 5, 6, 7], 3, async (n) => {
+      peak = Math.max(peak, ++live);
+      await new Promise((r) => setTimeout(r, 5 - (n % 3)));
+      live--;
+      return n * 2;
+    });
+    expect(out).toEqual([2, 4, 6, 8, 10, 12, 14]);
+    expect(peak).toBeLessThanOrEqual(3);
+  });
+  it('handles an empty list', async () => expect(await mapLimit([], 6, async () => 1)).toEqual([]));
+});

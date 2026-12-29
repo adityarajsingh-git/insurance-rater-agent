@@ -1,0 +1,131 @@
+// Pure portfolio maths and CSV export (no React), so they can be unit-tested in Node.
+import type { InsurerId, ResultStatus } from '../core/types';
+import type { RunRecord } from '../server/runs';
+import { insurerName, policyTypeLabel, totalBrokerage } from './format';
+
+export interface PortfolioRow {
+  id: string;
+  fileName: string;
+  createdAt: string;
+  insurer: InsurerId | null;
+  policyType: string | null;
+  /** Result status once analysed, otherwise the run status (uploading, awaiting_text, failed). */
+  status: ResultStatus | RunRecord['status'];
+  odRate: number | null;
+  odBase: number | null;
+  odBrokerage: number | null;
+  tpRate: number | null;
+  tpBase: number | null;
+  tpBrokerage: number | null;
+  /** Null while the rate is ambiguous or unsupported: only settled amounts are counted. */
+  brokerage: number | null;
+  needsAnswer: boolean;
+}
+
+export function toRow(run: RunRecord): PortfolioRow {
+  const a = run.analyses.at(-1);
+  const r = a?.result;
+  const settled = r?.status === 'resolved';
+  const money = (c: { expectedBrokerage: number | null } | undefined) => (settled ? (c?.expectedBrokerage ?? null) : null);
+  return {
+    id: run.id,
+    fileName: run.fileName,
+    createdAt: run.createdAt,
+    insurer: r?.insurer ?? a?.facts.insurer.value ?? null,
+    policyType: a?.facts.policyType.value ?? null,
+    status: r?.status ?? run.status,
+    odRate: r?.od.ratePercent ?? null,
+    odBase: r?.od.premiumBase ?? null,
+    odBrokerage: money(r?.od),
+    tpRate: r?.tp.ratePercent ?? null,
+    tpBase: r?.tp.premiumBase ?? null,
+    tpBrokerage: money(r?.tp),
+    brokerage: r && settled ? totalBrokerage(r) : null,
+    needsAnswer: r?.status === 'ambiguous',
+  };
+}
+
+export interface InsurerTotal {
+  insurer: InsurerId | null;
+  policies: number;
+  brokerage: number;
+}
+
+export interface PortfolioTotals {
+  policies: number;
+  brokerage: number;
+  /** Policies whose rate is not settled yet (ambiguous, unsupported, failed or still running). */
+  unsettled: number;
+  byInsurer: InsurerTotal[];
+}
+
+const paise = (n: number) => Math.round(n * 100) / 100;
+
+export function totals(rows: PortfolioRow[]): PortfolioTotals {
+  const by = new Map<InsurerId | null, InsurerTotal>();
+  let brokerage = 0;
+  for (const row of rows) {
+    const t = by.get(row.insurer) ?? { insurer: row.insurer, policies: 0, brokerage: 0 };
+    t.policies++;
+    t.brokerage = paise(t.brokerage + (row.brokerage ?? 0));
+    by.set(row.insurer, t);
+    brokerage += row.brokerage ?? 0;
+  }
+  return {
+    policies: rows.length,
+    brokerage: paise(brokerage),
+    unsettled: rows.filter((r) => r.brokerage == null).length,
+    byInsurer: [...by.values()].sort((a, b) => b.brokerage - a.brokerage || b.policies - a.policies),
+  };
+}
+
+export interface PortfolioFilter {
+  insurer: InsurerId | 'all';
+  status: 'all' | 'resolved' | 'needs_answer' | 'other';
+}
+
+export function filterRows(rows: PortfolioRow[], f: PortfolioFilter): PortfolioRow[] {
+  return rows.filter(
+    (r) =>
+      (f.insurer === 'all' || r.insurer === f.insurer) &&
+      (f.status === 'all' ||
+        (f.status === 'resolved' && r.status === 'resolved') ||
+        (f.status === 'needs_answer' && r.needsAnswer) ||
+        (f.status === 'other' && r.status !== 'resolved' && !r.needsAnswer)),
+  );
+}
+
+const HEADER = ['File', 'Analysed on', 'Insurer', 'Policy type', 'Status', 'OD rate %', 'OD base', 'OD brokerage', 'TP rate %', 'TP base', 'TP brokerage', 'Total brokerage'];
+
+/** One CSV cell, quoted when needed. A leading = + - @ is prefixed with ' so spreadsheets never run a file name as a formula. */
+export function csvCell(v: string | number | null): string {
+  if (v == null) return '';
+  let s = String(v);
+  if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+export function toCsv(rows: PortfolioRow[]): string {
+  const lines = rows.map((r) =>
+    [
+      r.fileName, r.createdAt.slice(0, 10), insurerName(r.insurer), policyTypeLabel(r.policyType as never), r.status.replace(/_/g, ' '),
+      r.odRate, r.odBase, r.odBrokerage, r.tpRate, r.tpBase, r.tpBrokerage, r.brokerage,
+    ].map(csvCell).join(','),
+  );
+  return [HEADER.join(','), ...lines].join('\r\n') + '\r\n';
+}
+
+/** Runs `fn` over `items` with at most `limit` in flight, keeping input order. */
+export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, items.length) }, async () => {
+      while (next < items.length) {
+        const i = next++;
+        out[i] = await fn(items[i]);
+      }
+    }),
+  );
+  return out;
+}

@@ -6,10 +6,12 @@ import { INSURERS, fmtRate, insurerName, matchesQuery, policyTypeLabel, relTime 
 import { api, downloadPdf, extractPages, sha256Hex, uploadMissingChunks } from './lib';
 import { Progress, type Job } from './Progress';
 import { BatchQueue, type QueueItem } from './BatchQueue';
+import { Portfolio } from './Portfolio';
 import { RunDetail } from './RunDetail';
 import { Icon, toneOf } from './ui';
 import './styles.css';
 
+const PORTFOLIO = '/portfolio'; // `#/portfolio`; run ids are plain base36, so it cannot collide with one
 const hashId = () => decodeURIComponent(location.hash.slice(1));
 const isPdf = (f: File) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 
@@ -50,7 +52,7 @@ function App() {
   useEffect(() => {
     setRun(null);
     setRunError(null);
-    if (!selectedId) return;
+    if (!selectedId || selectedId === PORTFOLIO) return;
     api.get(selectedId).then(
       (r) => selectedRef.current === r.id && setRun(r),
       (e: Error) => setRunError(e.message),
@@ -286,6 +288,9 @@ function App() {
             <span>Broker commission from a motor policy, with the grid cells to prove it</span>
           </span>
         </a>
+        <a className={`button ghost portfolio-link${selectedId === PORTFOLIO ? ' active' : ''}`} href={`#${PORTFOLIO}`} aria-current={selectedId === PORTFOLIO ? 'page' : undefined}>
+          <Icon name="grid" size={16} /> <span className="hide-sm">Portfolio</span>
+        </a>
         <button className="primary" onClick={chooseFile} disabled={busy}>
           <Icon name="plus" size={16} /> <span className="hide-sm">New analysis</span>
         </button>
@@ -373,7 +378,8 @@ function App() {
             <a className="link" href="#">Back to start</a>
           </div>
         )}
-        {selectedId && !run && !runError && <DetailSkeleton />}
+        {selectedId === PORTFOLIO && <Portfolio />}
+        {selectedId && selectedId !== PORTFOLIO && !run && !runError && <DetailSkeleton />}
         {run && (
           <RunDetail
             key={run.id}

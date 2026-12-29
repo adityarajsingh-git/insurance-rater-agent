@@ -427,3 +427,27 @@ button.chip { cursor: pointer; }
 .batch-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
 .batch-body strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .batch-list li.failed .batch-body .muted { color: var(--bad); }
+
+/* Portfolio */
+.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.stat-big { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.insurer-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.insurer-bars li { display: grid; grid-template-columns: 140px 1fr 90px 120px; gap: 12px; align-items: center; font-size: 13px; }
+.insurer-bars strong, .portfolio-table .num { font-variant-numeric: tabular-nums; text-align: right; }
+.bar-track { height: 8px; border-radius: 999px; background: var(--neutral-bg); overflow: hidden; }
+.bar-track > span { display: block; height: 100%; background: var(--accent); }
+.table-scroll { overflow-x: auto; }
+.portfolio-table .block { display: block; font-weight: 400; font-size: 12px; }
+.portfolio-table tbody th a { color: var(--text); text-decoration: none; }
+.portfolio-table tbody th a:hover { text-decoration: underline; }
+.portfolio-table thead th.num { text-align: right; }
+.card.empty { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+@media (max-width: 900px) {
+  .stat-row { grid-template-columns: 1fr; }
+  .insurer-bars li { grid-template-columns: 1fr auto; }
+  .insurer-bars .bar-track, .insurer-bars .muted { display: none; }
+  .portfolio-table thead { display: table-header-group; }
+  .portfolio-table, .portfolio-table tbody { display: table; width: 100%; }
+  .portfolio-table tr { display: table-row; position: static; padding: 0; }
+  .portfolio-table th, .portfolio-table td { display: table-cell; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+}

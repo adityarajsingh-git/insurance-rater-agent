@@ -9,9 +9,9 @@
 
 ## Batch and portfolio
 - [x] User can pick or drop several PDFs at once and watch them process one after another in a queue, with per-file status and links to each result
-- [ ] User can open a Portfolio screen that totals expected brokerage across all analyses, split by insurer, with a per-policy table
-- [ ] User can export the portfolio as a CSV file (one row per policy: insurer, type, OD/TP rate, base, brokerage, status)
-- [ ] Portfolio can be filtered by insurer and status, and flags policies that still need an answer
+- [x] User can open a Portfolio screen that totals expected brokerage across all analyses, split by insurer, with a per-policy table
+- [x] User can export the portfolio as a CSV file (one row per policy: insurer, type, OD/TP rate, base, brokerage, status)
+- [x] Portfolio can be filtered by insurer and status, and flags policies that still need an answer
 
 ## Reliability
 - [ ] When a policy in a batch fails, it can be retried individually without re-uploading
