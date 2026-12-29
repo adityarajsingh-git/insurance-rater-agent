@@ -12,6 +12,8 @@ const GridExplorer = lazy(() => import('./GridExplorer').then((m) => ({ default:
 const Lookup = lazy(() => import('./Lookup').then((m) => ({ default: m.Lookup })));
 import { RunDetail } from './RunDetail';
 import { ShortcutsHelp } from './ShortcutsHelp';
+import { Compare } from './Compare';
+import { COMPARE, compareHash, parseCompare } from './run-compare';
 import { actionFor, stepId } from './shortcuts';
 import { Icon, toneOf } from './ui';
 import './styles.css';
@@ -20,6 +22,8 @@ const GRIDS = '/grids'; // `#/grids`, the grid explorer
 const LOOKUP = '/lookup'; // `#/lookup`, the PDF-free rate lookup
 const PORTFOLIO = '/portfolio'; // `#/portfolio`; run ids are plain base36, so it cannot collide with one
 const hashId = () => decodeURIComponent(location.hash.slice(1));
+/** Screens, as opposed to run ids; a route may carry a `?query`. */
+const isRoute = (id: string) => [PORTFOLIO, LOOKUP, GRIDS, COMPARE].includes(id.split('?')[0]);
 const isPdf = (f: File) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 
 function App() {
@@ -61,7 +65,7 @@ function App() {
   useEffect(() => {
     setRun(null);
     setRunError(null);
-    if (!selectedId || selectedId === PORTFOLIO || selectedId === LOOKUP || selectedId === GRIDS) return;
+    if (!selectedId || isRoute(selectedId)) return;
     api.get(selectedId).then(
       (r) => selectedRef.current === r.id && setRun(r),
       (e: Error) => setRunError(e.message),
@@ -336,7 +340,7 @@ function App() {
       else if (act === 'new') !k.busy && k.choose();
       else if (act === 'search') (setDrawer(true), setTimeout(() => searchInput.current?.focus()));
       else if (act === 'next' || act === 'prev') { const id = stepId(k.ids, k.selectedId, act === 'next' ? 1 : -1); if (id && id !== k.selectedId) location.hash = id; }
-      else location.hash = { home: '', portfolio: PORTFOLIO, lookup: LOOKUP, grids: GRIDS }[act];
+      else location.hash = { home: '', portfolio: PORTFOLIO, lookup: LOOKUP, grids: GRIDS, compare: compareHash('', '') }[act];
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -385,6 +389,9 @@ function App() {
         </a>
         <a className={`button ghost portfolio-link${selectedId === GRIDS ? ' active' : ''}`} href={`#${GRIDS}`} aria-current={selectedId === GRIDS ? 'page' : undefined}>
           <Icon name="file" size={16} /> <span className="hide-sm">Grids</span>
+        </a>
+        <a className={`button ghost portfolio-link${parseCompare(selectedId) ? ' active' : ''}`} href={compareHash('', '')} aria-current={parseCompare(selectedId) ? 'page' : undefined}>
+          <Icon name="doc" size={16} /> <span className="hide-sm">Compare</span>
         </a>
         <button className="icon-button" onClick={() => setHelp(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">
           <Icon name="question" size={18} />
@@ -486,9 +493,10 @@ function App() {
           </div>
         )}
         {selectedId === PORTFOLIO && <Portfolio />}
+        {parseCompare(selectedId) && <Compare a={parseCompare(selectedId)!.a} b={parseCompare(selectedId)!.b} />}
         {selectedId === LOOKUP && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><Lookup /></Suspense>}
-        {selectedId === GRIDS && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><GridExplorer /></Suspense>}
-        {selectedId && selectedId !== PORTFOLIO && selectedId !== LOOKUP && selectedId !== GRIDS && !run && !runError && <DetailSkeleton />}
+        {selectedId.split('?')[0] === GRIDS && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><GridExplorer /></Suspense>}
+        {selectedId && !isRoute(selectedId) && !run && !runError && <DetailSkeleton />}
         {run && (
           <RunDetail
             key={run.id}

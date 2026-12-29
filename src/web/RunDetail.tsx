@@ -8,6 +8,7 @@ import {
 } from './format';
 import { Progress, type Job } from './Progress';
 import { Revisions } from './Revisions';
+import { compareHash } from './run-compare';
 import { Badge, Citations, Icon } from './ui';
 
 // Lazy: the what-if resolvers pull in every insurer grid, which the first screen does not need.
@@ -76,6 +77,7 @@ export function RunDetail({ run, job, busy, onResumeUpload, onResumeExtract, onA
                 </select>
               </label>
             )}
+          {analysis && <a className="button ghost" href={compareHash(run.id, '')} title="Compare this analysis with another policy"><Icon name="doc" /> <span className="hide-sm">Compare</span></a>}
           <button className="ghost" onClick={copyLink} title="Copy a link that opens this analysis">
             <Icon name={copied ? 'ok' : 'link'} /> <span className="hide-sm">{copied ? 'Copied' : 'Copy link'}</span>
           </button>

@@ -27,7 +27,7 @@
 - [x] Revision timeline on a run showing which answer changed the rate (Revisions tab)
 
 ## Product
-- [ ] Compare two different runs side by side (rates, facts, cited cells)
+- [x] Compare two different runs side by side (`#/compare`: facts that differ, rates, brokerage, cited cells shared or unique; `g c`)
 - [ ] Upload-a-grid flow for a new month's workbook `(owner)`
 - [ ] Sign-in and per-user history `(owner)`
 - [x] Keyboard shortcuts (n new, / search, j/k move through history, g-chords for screens, ? help dialog)
