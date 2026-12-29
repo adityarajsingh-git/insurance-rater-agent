@@ -1,0 +1,30 @@
+# Roadmap
+
+## Shipped
+- [x] Upload a motor policy PDF (chunked, resumable), OCR in the browser, deterministic rating for four insurers
+- [x] Verdict-first run screen: OD/TP rates, premium bases, expected brokerage, decision trace, facts, PDF tab
+- [x] Clarifying questions and inline fact correction with revisions
+- [x] History list with search, delete, copy link and printable report
+- [x] Sample policies per insurer
+
+## Batch and portfolio
+- [ ] User can pick or drop several PDFs at once and watch them process one after another in a queue, with per-file status and links to each result
+- [ ] User can open a Portfolio screen that totals expected brokerage across all analyses, split by insurer, with a per-policy table
+- [ ] User can export the portfolio as a CSV file (one row per policy: insurer, type, OD/TP rate, base, brokerage, status)
+- [ ] Portfolio can be filtered by insurer and status, and flags policies that still need an answer
+
+## Reliability
+- [ ] When a policy in a batch fails, it can be retried individually without re-uploading
+- [ ] Failed or interrupted runs show a clear "Resume all" action in history
+- [ ] Offline OCR: bundle the tesseract worker and language data instead of loading from a CDN
+
+## Insight
+- [ ] Grid explorer: browse each insurer's normalised grid, with a rate lookup form that needs no PDF
+- [ ] What-if panel on a run: change a fact and preview the rate without saving a revision
+- [ ] Compare two analyses side by side (rates, facts, trace differences)
+- [ ] Revision timeline on a run showing which answer changed the rate
+
+## Product
+- [ ] Upload-a-grid flow for a new month's workbook `(owner)`
+- [ ] Sign-in and per-user history `(owner)`
+- [ ] Keyboard shortcuts (n new, / search, j/k move through history) with a help dialog
