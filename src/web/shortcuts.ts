@@ -1,5 +1,5 @@
 // Keyboard shortcuts as pure functions, so the key handling is unit-tested without a browser.
-export type ShortcutAction = 'new' | 'search' | 'next' | 'prev' | 'help' | 'home' | 'portfolio' | 'renewals' | 'attention' | 'lookup' | 'grids' | 'compare';
+export type ShortcutAction = 'new' | 'search' | 'next' | 'prev' | 'help' | 'home' | 'portfolio' | 'renewals' | 'attention' | 'quality' | 'lookup' | 'grids' | 'compare';
 
 export const SHORTCUTS: { keys: string; action: ShortcutAction; label: string }[] = [
   { keys: 'n', action: 'new', label: 'New analysis (choose PDFs)' },
@@ -10,6 +10,7 @@ export const SHORTCUTS: { keys: string; action: ShortcutAction; label: string }[
   { keys: 'g p', action: 'portfolio', label: 'Go to Portfolio' },
   { keys: 'g e', action: 'renewals', label: 'Go to Renewals' },
   { keys: 'g a', action: 'attention', label: 'Go to Needs attention' },
+  { keys: 'g q', action: 'quality', label: 'Go to Data quality' },
   { keys: 'g r', action: 'lookup', label: 'Go to Rate lookup' },
   { keys: 'g g', action: 'grids', label: 'Go to Grids' },
   { keys: 'g c', action: 'compare', label: 'Go to Compare' },
@@ -24,7 +25,7 @@ export function isTyping(e: KeyLike): boolean {
   return !!(e.ctrlKey || e.metaKey || e.altKey || e.target?.isContentEditable || tag === 'input' || tag === 'textarea' || tag === 'select');
 }
 
-const SECOND: Record<string, ShortcutAction> = { h: 'home', p: 'portfolio', e: 'renewals', a: 'attention', r: 'lookup', g: 'grids', c: 'compare' };
+const SECOND: Record<string, ShortcutAction> = { h: 'home', p: 'portfolio', e: 'renewals', a: 'attention', q: 'quality', r: 'lookup', g: 'grids', c: 'compare' };
 const FIRST: Record<string, ShortcutAction> = { n: 'new', '/': 'search', j: 'next', k: 'prev', '?': 'help' };
 
 /** Maps a key press to an action. `afterG` is true when the previous key was `g`; the caller expires it after about a second. */

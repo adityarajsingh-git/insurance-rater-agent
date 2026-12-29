@@ -43,5 +43,5 @@
 - [x] Needs attention screen (`#/attention`, `g a`): every run waiting for an answer, failed, cut short or unsupported, with the question answerable inline
 - [x] Run notes: free-text note and tags per run (Notes card on the run screen, `PUT /api/runs/:id/notes`), searchable in history and in the Portfolio CSV
 - [x] Portfolio filter by tag, and tag chips in the Portfolio table
-- [ ] Data-quality report: facts the engine read with low OCR confidence across all runs, with a jump to the page
+- [x] Data-quality report (`#/quality`, `g q`): weak OCR pages and unread or weak-page facts across all runs, each linking to the PDF page (`#<id>?page=N`)
 - [ ] Grid change report: given two grid versions of an insurer, list the rates that moved `(owner)`

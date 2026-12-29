@@ -9,6 +9,8 @@ import { BatchQueue, type QueueItem } from './BatchQueue';
 import { Portfolio } from './Portfolio';
 import { Renewals } from './Renewals';
 import { Attention } from './Attention';
+import { Quality } from './Quality';
+import { parseRunHash } from './quality-data';
 // Lazy: it pulls in every insurer grid, which the first screen does not need.
 const GridExplorer = lazy(() => import('./GridExplorer').then((m) => ({ default: m.GridExplorer })));
 const Lookup = lazy(() => import('./Lookup').then((m) => ({ default: m.Lookup })));
@@ -24,11 +26,12 @@ import './styles.css';
 const GRIDS = '/grids'; // `#/grids`, the grid explorer
 const LOOKUP = '/lookup'; // `#/lookup`, the PDF-free rate lookup
 const RENEWALS = '/renewals'; // `#/renewals`, policies by end date
+const QUALITY = '/quality'; // `#/quality`, weak OCR and unread facts across runs
 const ATTENTION = '/attention'; // `#/attention`, everything waiting on the user
 const PORTFOLIO = '/portfolio'; // `#/portfolio`; run ids are plain base36, so it cannot collide with one
 const hashId = () => decodeURIComponent(location.hash.slice(1));
 /** Screens, as opposed to run ids; a route may carry a `?query`. */
-const isRoute = (id: string) => [PORTFOLIO, RENEWALS, ATTENTION, LOOKUP, GRIDS, COMPARE].includes(id.split('?')[0]);
+const isRoute = (id: string) => [PORTFOLIO, RENEWALS, ATTENTION, QUALITY, LOOKUP, GRIDS, COMPARE].includes(id.split('?')[0]);
 const isPdf = (f: File) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 
 function App() {
@@ -71,7 +74,7 @@ function App() {
     setRun(null);
     setRunError(null);
     if (!selectedId || isRoute(selectedId)) return;
-    api.get(selectedId).then(
+    api.get(parseRunHash(selectedId).id).then(
       (r) => selectedRef.current === r.id && setRun(r),
       (e: Error) => setRunError(e.message),
     );
@@ -345,7 +348,7 @@ function App() {
       else if (act === 'new') !k.busy && k.choose();
       else if (act === 'search') (setDrawer(true), setTimeout(() => searchInput.current?.focus()));
       else if (act === 'next' || act === 'prev') { const id = stepId(k.ids, k.selectedId, act === 'next' ? 1 : -1); if (id && id !== k.selectedId) location.hash = id; }
-      else location.hash = { home: '', portfolio: PORTFOLIO, renewals: RENEWALS, attention: ATTENTION, lookup: LOOKUP, grids: GRIDS, compare: compareHash('', '') }[act];
+      else location.hash = { home: '', portfolio: PORTFOLIO, renewals: RENEWALS, attention: ATTENTION, quality: QUALITY, lookup: LOOKUP, grids: GRIDS, compare: compareHash('', '') }[act];
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -357,7 +360,7 @@ function App() {
   const queueActive = queue?.some((i) => i.state === 'waiting' || i.state === 'working') ?? false;
   const visible = runs?.filter((s) => matchesQuery(s, query)) ?? null;
   keys.current = { ids: visible?.map((r) => r.id) ?? [], selectedId, busy, choose: chooseFile };
-  const jobElsewhere = job && job.runId && job.runId !== selectedId ? job : null;
+  const jobElsewhere = job && job.runId && job.runId !== parseRunHash(selectedId).id ? job : null;
 
   return (
     <div className={`app${drawer ? ' drawer-open' : ''}`}>
@@ -394,6 +397,9 @@ function App() {
         </a>
         <a className={`button ghost portfolio-link${selectedId === ATTENTION ? ' active' : ''}`} href={`#${ATTENTION}`} aria-current={selectedId === ATTENTION ? 'page' : undefined}>
           <Icon name="warn" size={16} /> <span className="hide-sm">Needs attention</span>
+        </a>
+        <a className={`button ghost portfolio-link${selectedId === QUALITY ? ' active' : ''}`} href={`#${QUALITY}`} aria-current={selectedId === QUALITY ? 'page' : undefined}>
+          <Icon name="search" size={16} /> <span className="hide-sm">Data quality</span>
         </a>
         <a className={`button ghost portfolio-link${selectedId === LOOKUP ? ' active' : ''}`} href={`#${LOOKUP}`} aria-current={selectedId === LOOKUP ? 'page' : undefined}>
           <Icon name="search" size={16} /> <span className="hide-sm">Rate lookup</span>
@@ -451,7 +457,7 @@ function App() {
             const state = s.resultStatus ?? s.status;
             return (
               <li key={s.id}>
-                <button className={s.id === selectedId ? 'active' : ''} aria-current={s.id === selectedId ? 'true' : undefined} onClick={() => select(s.id)}>
+                <button className={s.id === parseRunHash(selectedId).id ? 'active' : ''} aria-current={s.id === parseRunHash(selectedId).id ? 'true' : undefined} onClick={() => select(s.id)}>
                   <span className={`dot ${toneOf(state)}`} title={state.replace(/_/g, ' ')} />
                   <span className="h-body">
                     <span className="h-file" title={s.fileName}>{s.fileName}</span>
@@ -507,6 +513,7 @@ function App() {
         {selectedId === PORTFOLIO && <Portfolio />}
         {selectedId === RENEWALS && <Renewals />}
         {selectedId === ATTENTION && <Attention />}
+        {selectedId === QUALITY && <Quality />}
         {parseCompare(selectedId) && (parseCompare(selectedId)!.ids ? <CompareMany ids={parseCompare(selectedId)!.ids!} /> : <Compare a={parseCompare(selectedId)!.a} b={parseCompare(selectedId)!.b} />)}
         {selectedId === LOOKUP && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><Lookup /></Suspense>}
         {selectedId.split('?')[0] === GRIDS && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><GridExplorer /></Suspense>}
@@ -515,6 +522,7 @@ function App() {
           <RunDetail
             key={run.id}
             run={run}
+            initialPage={parseRunHash(selectedId).page}
             job={job?.runId === run.id ? job : null}
             busy={busy}
             onResumeUpload={(f) => uploadFile(f, run)}

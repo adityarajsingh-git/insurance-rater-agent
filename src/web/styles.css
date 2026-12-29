@@ -540,3 +540,9 @@ kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: ce
 .notes textarea { resize: vertical; font: inherit; color: var(--text); }
 .h-tags { display: flex; gap: 4px; margin-top: 3px; overflow: hidden; }
 .tag { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--accent-weak); color: var(--accent); white-space: nowrap; }
+
+/* Data quality */
+.quality-item { display: flex; flex-direction: column; gap: 10px; }
+.chips.inline { display: inline-flex; margin-top: 0; }
+.quality-issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.quality-issues li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

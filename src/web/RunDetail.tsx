@@ -19,6 +19,8 @@ type Tab = 'trace' | 'facts' | 'whatif' | 'revisions' | 'pdf';
 
 interface Props {
   run: RunRecord;
+  /** PDF page to open on arrival (from a `?page=N` link). */
+  initialPage?: number;
   job: Job | null;
   busy: boolean;
   onResumeUpload: (file: File) => void;
@@ -29,15 +31,16 @@ interface Props {
   onSaveNotes: (note: string, tags: string[]) => Promise<void>;
 }
 
-export function RunDetail({ run, job, busy, onResumeUpload, onResumeExtract, onAnswer, getPdf, onDelete, onSaveNotes }: Props) {
+export function RunDetail({ run, initialPage, job, busy, onResumeUpload, onResumeExtract, onAnswer, getPdf, onDelete, onSaveNotes }: Props) {
   const latestRev = run.analyses.length - 1;
   const [rev, setRev] = useState(latestRev);
   useEffect(() => setRev(run.analyses.length - 1), [run.analyses.length]); // jump to a new revision when it lands
   const analysis = run.analyses[rev];
   const latest = rev === latestRev;
-  const [tab, setTab] = useState<Tab>('trace');
-  const [pdfPage, setPdfPage] = useState<number | undefined>();
+  const [tab, setTab] = useState<Tab>(initialPage ? 'pdf' : 'trace');
+  const [pdfPage, setPdfPage] = useState<number | undefined>(initialPage);
   const openPage = (page: number) => (setPdfPage(page), setTab('pdf'));
+  useEffect(() => { if (initialPage) openPage(initialPage); }, [initialPage]); // a `?page=N` link clicked while this run is open
   const printing = usePrinting();
   const [copied, setCopied] = useState(false);
   const copyLink = () =>

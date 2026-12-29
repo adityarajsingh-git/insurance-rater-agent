@@ -49,6 +49,7 @@ The grids aren't read at request time. `scripts/grids/<insurer>.ts` turns each w
 - **Compare** (`#/compare?a=<id>&b=<id>`): two analyses side by side, showing only the facts that differ, the rates and brokerage, and which cited grid cells both verdicts share. Exports to CSV and prints.
 - **Renewals** (`#/renewals`, `g e`): analysed policies grouped by how long is left (expired, 30, 60, 90 days, later), policies already followed by a later upload for the same registration are marked renewed, and an `.ics` file adds a reminder per policy to a calendar.
 - **Needs attention** (`#/attention`, `g a`): one list of every analysis waiting on you (open questions, failed, not analysed, cut-short uploads, unsupported), with the clarifying question answerable in place; a settled run drops off the list.
+- **Data quality** (`#/quality`, `g q`): across every analysis, the pages OCR was unsure about (weakest first, under 60% is marked low) and the key facts that were not found or were read from a weak page. Each item links to the PDF page (`#<id>?page=N` opens a run on its PDF tab at that page).
 - **Notes and tags**: every run has a Notes card (free text up to 2,000 characters, up to 10 tags). History search matches them, history shows the tags, and the Portfolio CSV has Tags and Note columns.
 - **Rate lookup** (`#/lookup`) and **Grids** (`#/grids`): rate a risk without a PDF (or at all four insurers at once, ranked by brokerage), and browse each insurer's grid.
 - Keyboard: `?` lists every shortcut (`g c` opens Compare).
