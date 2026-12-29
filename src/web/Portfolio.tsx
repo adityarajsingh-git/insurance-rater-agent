@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { InsurerId } from '../core/types';
 import { INSURERS, fmtDay, fmtRate, fmtRupees, insurerName, policyTypeLabel } from './format';
 import { api } from './lib';
-import { filterRows, mapLimit, toCsv, toRow, totals, type PortfolioFilter, type PortfolioRow } from './portfolio-data';
+import { byPolicyType, filterRows, mapLimit, toCsv, toRow, totals, type PortfolioFilter, type PortfolioRow } from './portfolio-data';
 import { compareHash } from './run-compare';
 import { Badge, Icon } from './ui';
 
@@ -46,6 +46,7 @@ export function Portfolio() {
   const rows = load.state === 'ready' ? load.rows : [];
   const shown = useMemo(() => filterRows(rows, filter), [rows, filter]);
   const sum = useMemo(() => totals(shown), [shown]);
+  const types = useMemo(() => byPolicyType(shown), [shown]);
   const filtered = filter.insurer !== 'all' || filter.status !== 'all';
 
   return (
@@ -132,6 +133,24 @@ export function Portfolio() {
               </ul>
             )}
           </section>
+
+          {types.length > 0 && (
+            <section className="card">
+              <div className="section-head"><h2>By policy type</h2></div>
+              <ul className="insurer-bars">
+                {types.map((t) => (
+                  <li key={t.policyType ?? 'unknown'}>
+                    <span>{policyTypeLabel(t.policyType as never, 'long') || 'Not identified'}</span>
+                    <span className="bar-track" aria-hidden="true">
+                      <span style={{ width: `${sum.brokerage ? Math.round((t.brokerage / sum.brokerage) * 100) : 0}%` }} />
+                    </span>
+                    <span className="muted">{t.policies} {t.policies === 1 ? 'policy' : 'policies'}{t.effectiveRate != null && ` · ${fmtRate(t.effectiveRate)} of premium`}</span>
+                    <strong>{fmtRupees(t.brokerage)}</strong>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <section className="card">
             <div className="facts-bar">

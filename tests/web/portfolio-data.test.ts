@@ -72,3 +72,14 @@ describe('mapLimit', () => {
   });
   it('handles an empty list', async () => expect(await mapLimit([], 6, async () => 1)).toEqual([]));
 });
+
+describe('byPolicyType', () => {
+  it('sums settled brokerage per type and the effective rate on settled bases', async () => {
+    const { byPolicyType } = await import('../../src/web/portfolio-data');
+    const row = (policyType: string, brokerage: number | null, odBase: number | null, tpBase: number | null) =>
+      ({ policyType, brokerage, odBase, tpBase }) as never;
+    const t = byPolicyType([row('package', 10, 100, 100), row('package', null, 500, 500), row('satp', 5, null, 50)]);
+    expect(t[0]).toEqual({ policyType: 'package', policies: 2, brokerage: 10, effectiveRate: 5 });
+    expect(t[1]).toEqual({ policyType: 'satp', policies: 1, brokerage: 5, effectiveRate: 10 });
+  });
+});

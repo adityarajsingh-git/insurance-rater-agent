@@ -79,6 +79,31 @@ export function totals(rows: PortfolioRow[]): PortfolioTotals {
   };
 }
 
+export interface TypeTotal {
+  policyType: string | null;
+  policies: number;
+  brokerage: number;
+  /** Brokerage as a share of the premium base (OD + TP) of the settled policies, in percent; null with no settled base. */
+  effectiveRate: number | null;
+}
+
+/** Totals per policy type (package, SATP, SAOD). Only settled policies add to brokerage and to the base the effective rate divides by. */
+export function byPolicyType(rows: PortfolioRow[]): TypeTotal[] {
+  const by = new Map<string | null, { policies: number; brokerage: number; base: number }>();
+  for (const r of rows) {
+    const t = by.get(r.policyType) ?? { policies: 0, brokerage: 0, base: 0 };
+    t.policies++;
+    if (r.brokerage != null) {
+      t.brokerage += r.brokerage;
+      t.base += (r.odBase ?? 0) + (r.tpBase ?? 0);
+    }
+    by.set(r.policyType, t);
+  }
+  return [...by.entries()]
+    .map(([policyType, t]) => ({ policyType, policies: t.policies, brokerage: paise(t.brokerage), effectiveRate: t.base ? paise((t.brokerage / t.base) * 100) : null }))
+    .sort((a, b) => b.brokerage - a.brokerage || b.policies - a.policies);
+}
+
 export interface PortfolioFilter {
   insurer: InsurerId | 'all';
   status: 'all' | 'resolved' | 'needs_answer' | 'other';
