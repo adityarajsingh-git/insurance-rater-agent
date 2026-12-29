@@ -1,7 +1,8 @@
 // Pure side-by-side comparison of two different runs (their latest analyses): facts, rates and cited grid cells.
 import type { Citation } from '../core/types';
 import type { RunRecord } from '../server/runs';
-import { factRowsOf } from './format';
+import { FACT_LABELS, factRowsOf, fmtValue, rateDisplay } from './format';
+import { csvCell } from './portfolio-data';
 import { diffAnalyses, type FactChange, type RateChange } from './revision-diff';
 
 export interface CitedCell {
@@ -74,4 +75,27 @@ export function parseCompare(route: string): { a: string; b: string } | null {
   if (path !== COMPARE) return null;
   const q = new URLSearchParams(qs);
   return { a: q.get('a') ?? '', b: q.get('b') ?? '' };
+}
+
+/** The comparison as a CSV: Item, first run, second run; then the cited cells with which run cites them. */
+export function compareToCsv(a: RunRecord, b: RunRecord, c: RunComparison): string {
+  const x = a.analyses.at(-1)!.result;
+  const y = b.analyses.at(-1)!.result;
+  const money = (n: number | null) => (n == null ? '' : n.toFixed(2));
+  const rows: (string | number | null)[][] = [
+    ['Item', a.fileName, b.fileName],
+    ['Status', c.statusA, c.statusB],
+    ['OD rate', rateDisplay(x.od), rateDisplay(y.od)],
+    ['TP rate', rateDisplay(x.tp), rateDisplay(y.tp)],
+    ['Total brokerage', money(c.brokerageA), money(c.brokerageB)],
+    ...c.facts.map((f) => [FACT_LABELS[f.key], fmtValue(f.before, f.key), fmtValue(f.after, f.key)]),
+    [],
+    ['Cited cell', 'Part', 'Cited by'],
+    ...c.cells.flatMap((p) => [
+      ...p.shared.map((q) => [citationKey(q).replace(/\|+$/, ''), p.part.toUpperCase(), 'both']),
+      ...p.onlyA.map((q) => [citationKey(q).replace(/\|+$/, ''), p.part.toUpperCase(), a.fileName]),
+      ...p.onlyB.map((q) => [citationKey(q).replace(/\|+$/, ''), p.part.toUpperCase(), b.fileName]),
+    ]),
+  ];
+  return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
 }

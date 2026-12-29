@@ -31,3 +31,5 @@
 - [ ] Upload-a-grid flow for a new month's workbook `(owner)`
 - [ ] Sign-in and per-user history `(owner)`
 - [x] Keyboard shortcuts (n new, / search, j/k move through history, g-chords for screens, ? help dialog)
+- [x] Portfolio rows can be ticked (two at a time) and opened in Compare; Compare exports a CSV and prints
+- [ ] Compare several (3+) policies as columns, e.g. everything from one insurer for the month

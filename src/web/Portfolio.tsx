@@ -3,6 +3,7 @@ import type { InsurerId } from '../core/types';
 import { INSURERS, fmtDay, fmtRate, fmtRupees, insurerName, policyTypeLabel } from './format';
 import { api } from './lib';
 import { filterRows, mapLimit, toCsv, toRow, totals, type PortfolioFilter, type PortfolioRow } from './portfolio-data';
+import { compareHash } from './run-compare';
 import { Badge, Icon } from './ui';
 
 type Load = { state: 'loading'; done: number; total: number } | { state: 'error'; message: string } | { state: 'ready'; rows: PortfolioRow[]; skipped: number };
@@ -19,6 +20,8 @@ export function Portfolio() {
   const [load, setLoad] = useState<Load>({ state: 'loading', done: 0, total: 0 });
   const [filter, setFilter] = useState<PortfolioFilter>({ insurer: 'all', status: 'all' });
   const [attempt, setAttempt] = useState(0);
+  const [picked, setPicked] = useState<string[]>([]); // up to two run ids to compare
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p.slice(-1), id]));
 
   useEffect(() => {
     let live = true;
@@ -148,6 +151,14 @@ export function Portfolio() {
                   <option value="other">Unsupported or incomplete</option>
                 </select>
               </label>
+              <a
+                className={`button ghost${picked.length === 2 ? '' : ' disabled'}`}
+                href={picked.length === 2 ? compareHash(picked[0], picked[1]) : undefined}
+                aria-disabled={picked.length !== 2}
+                title="Tick two policies in the table to compare them"
+              >
+                <Icon name="doc" /> Compare selected{picked.length ? ` (${picked.length}/2)` : ''}
+              </a>
               {filtered && <button className="link" onClick={() => setFilter({ insurer: 'all', status: 'all' })}>Clear filters</button>}
             </div>
             {shown.length === 0 ? (
@@ -162,6 +173,7 @@ export function Portfolio() {
                     {shown.map((r) => (
                       <tr key={r.id} className={r.needsAnswer ? 'attention' : ''}>
                         <th>
+                          <input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.fileName} to compare`} />{' '}
                           <a href={`#${encodeURIComponent(r.id)}`} title={r.fileName}>{r.fileName}</a>
                           <span className="muted block">{[policyTypeLabel(r.policyType as never), fmtDay(r.createdAt)].filter(Boolean).join(' · ')}</span>
                         </th>

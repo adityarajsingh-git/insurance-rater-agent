@@ -2,8 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import type { RunRecord, RunSummary } from '../server/runs';
 import { FACT_LABELS, fmtRate, fmtRupees, fmtValue, insurerName, rateDisplay } from './format';
 import { api } from './lib';
-import { compareHash, compareRuns } from './run-compare';
+import { compareHash, compareRuns, compareToCsv } from './run-compare';
 import { Badge, Citations, Icon } from './ui';
+
+function download(csv: string, name: string) {
+  const url = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }));
+  Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 type Load = { state: 'idle' } | { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; a: RunRecord; b: RunRecord };
 
@@ -57,6 +63,16 @@ export function Compare({ a, b }: { a: string; b: string }) {
             <div className="meta">Two different policies side by side: facts, rates and cited grid cells</div>
           </div>
         </div>
+        {cmp && ra && rb && (
+          <div className="run-actions">
+            <button className="ghost" onClick={() => download(compareToCsv(ra, rb, cmp), `comparison-${ra.id}-${rb.id}.csv`)} title="Download this comparison as a CSV file">
+              <Icon name="download" /> <span className="hide-sm">Export CSV</span>
+            </button>
+            <button className="ghost" onClick={() => window.print()} title="Print this comparison">
+              <Icon name="print" /> <span className="hide-sm">Print</span>
+            </button>
+          </div>
+        )}
       </header>
 
       <div className="rev-pickers">

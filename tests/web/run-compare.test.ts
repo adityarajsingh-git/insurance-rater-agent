@@ -37,3 +37,18 @@ describe('compare hash', () => {
     expect(parseCompare('')).toBeNull();
   });
 });
+
+describe('compareToCsv', () => {
+  it('lists the items and cited cells, quoting file names', async () => {
+    const { compareToCsv } = await import('../../src/web/run-compare');
+    const other = analyse(load('pvt-car-comprehensive-hdfc-ergo'), { gwpSlab: '>50k-1L' });
+    const a = run('=a', hdfc);
+    const b = run('b', other);
+    const csv = compareToCsv(a, b, compareRuns(a, b)!);
+    const lines = csv.trim().split('\r\n');
+    expect(lines[0]).toBe("Item,'=a.pdf,b.pdf");
+    expect(lines.some((l) => l.startsWith('GWP slab'))).toBe(true);
+    expect(lines.some((l) => l.endsWith(',both'))).toBe(true);
+    expect(csv.endsWith('\r\n')).toBe(true);
+  });
+});
