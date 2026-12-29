@@ -546,3 +546,8 @@ kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: ce
 .chips.inline { display: inline-flex; margin-top: 0; }
 .quality-issues { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .quality-issues li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* Placement check */
+.placement-item { display: flex; flex-direction: column; gap: 10px; }
+.placement-item summary { cursor: pointer; color: var(--accent); }
+.placement .gain { color: var(--good); font-weight: 600; }

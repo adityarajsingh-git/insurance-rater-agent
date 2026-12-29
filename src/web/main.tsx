@@ -13,6 +13,7 @@ import { Quality } from './Quality';
 import { parseRunHash } from './quality-data';
 // Lazy: it pulls in every insurer grid, which the first screen does not need.
 const GridExplorer = lazy(() => import('./GridExplorer').then((m) => ({ default: m.GridExplorer })));
+const Placement = lazy(() => import('./Placement').then((m) => ({ default: m.Placement })));
 const Lookup = lazy(() => import('./Lookup').then((m) => ({ default: m.Lookup })));
 import { RunDetail } from './RunDetail';
 import { ShortcutsHelp } from './ShortcutsHelp';
@@ -26,12 +27,13 @@ import './styles.css';
 const GRIDS = '/grids'; // `#/grids`, the grid explorer
 const LOOKUP = '/lookup'; // `#/lookup`, the PDF-free rate lookup
 const RENEWALS = '/renewals'; // `#/renewals`, policies by end date
+const PLACEMENT = '/placement'; // `#/placement`, brokerage at the other insurers for each settled policy
 const QUALITY = '/quality'; // `#/quality`, weak OCR and unread facts across runs
 const ATTENTION = '/attention'; // `#/attention`, everything waiting on the user
 const PORTFOLIO = '/portfolio'; // `#/portfolio`; run ids are plain base36, so it cannot collide with one
 const hashId = () => decodeURIComponent(location.hash.slice(1));
 /** Screens, as opposed to run ids; a route may carry a `?query`. */
-const isRoute = (id: string) => [PORTFOLIO, RENEWALS, ATTENTION, QUALITY, LOOKUP, GRIDS, COMPARE].includes(id.split('?')[0]);
+const isRoute = (id: string) => [PORTFOLIO, RENEWALS, ATTENTION, QUALITY, PLACEMENT, LOOKUP, GRIDS, COMPARE].includes(id.split('?')[0]);
 const isPdf = (f: File) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 
 function App() {
@@ -348,7 +350,7 @@ function App() {
       else if (act === 'new') !k.busy && k.choose();
       else if (act === 'search') (setDrawer(true), setTimeout(() => searchInput.current?.focus()));
       else if (act === 'next' || act === 'prev') { const id = stepId(k.ids, k.selectedId, act === 'next' ? 1 : -1); if (id && id !== k.selectedId) location.hash = id; }
-      else location.hash = { home: '', portfolio: PORTFOLIO, renewals: RENEWALS, attention: ATTENTION, quality: QUALITY, lookup: LOOKUP, grids: GRIDS, compare: compareHash('', '') }[act];
+      else location.hash = { home: '', portfolio: PORTFOLIO, renewals: RENEWALS, attention: ATTENTION, quality: QUALITY, placement: PLACEMENT, lookup: LOOKUP, grids: GRIDS, compare: compareHash('', '') }[act];
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -400,6 +402,9 @@ function App() {
         </a>
         <a className={`button ghost portfolio-link${selectedId === QUALITY ? ' active' : ''}`} href={`#${QUALITY}`} aria-current={selectedId === QUALITY ? 'page' : undefined}>
           <Icon name="search" size={16} /> <span className="hide-sm">Data quality</span>
+        </a>
+        <a className={`button ghost portfolio-link${selectedId === PLACEMENT ? ' active' : ''}`} href={`#${PLACEMENT}`} aria-current={selectedId === PLACEMENT ? 'page' : undefined}>
+          <Icon name="grid" size={16} /> <span className="hide-sm">Placement</span>
         </a>
         <a className={`button ghost portfolio-link${selectedId === LOOKUP ? ' active' : ''}`} href={`#${LOOKUP}`} aria-current={selectedId === LOOKUP ? 'page' : undefined}>
           <Icon name="search" size={16} /> <span className="hide-sm">Rate lookup</span>
@@ -514,6 +519,7 @@ function App() {
         {selectedId === RENEWALS && <Renewals />}
         {selectedId === ATTENTION && <Attention />}
         {selectedId === QUALITY && <Quality />}
+        {selectedId === PLACEMENT && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><Placement /></Suspense>}
         {parseCompare(selectedId) && (parseCompare(selectedId)!.ids ? <CompareMany ids={parseCompare(selectedId)!.ids!} /> : <Compare a={parseCompare(selectedId)!.a} b={parseCompare(selectedId)!.b} />)}
         {selectedId === LOOKUP && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><Lookup /></Suspense>}
         {selectedId.split('?')[0] === GRIDS && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><GridExplorer /></Suspense>}
