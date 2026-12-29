@@ -458,3 +458,20 @@ button.chip { cursor: pointer; }
 .lookup-form .field > select, .lookup-form .field > .text-input { color: var(--text); font-size: 14px; }
 .lookup-form .wide { grid-column: 1 / -1; }
 .lookup-form .field.wide > select { max-width: 420px; }
+
+/* Revisions tab */
+.revisions { padding: 16px; display: grid; gap: 12px; }
+.rev-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rev { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; background: var(--sunken); display: grid; gap: 4px; }
+.rev.current { border-color: var(--accent-line); background: var(--accent-weak); }
+.rev-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rev-compare-title { font-size: 14px; margin-top: 8px; }
+.rev-pickers { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rev-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rev-table th, .rev-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.rev-table thead th { color: var(--muted); font-weight: 600; font-size: 12px; }
+.rev-trace ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; }
+.rev-tag { font-size: 11px; padding: 1px 6px; border-radius: 999px; }
+.rev-tag.good { background: var(--good-bg); color: var(--good); }
+.rev-tag.bad { background: var(--bad-bg); color: var(--bad); }
+@media (max-width: 640px) { .rev-table { display: block; overflow-x: auto; } }

@@ -1,5 +1,5 @@
 // Pure display helpers for the web UI (no React), so they can be unit-tested in Node.
-import type { FactKey, FactStatus, InsurerId, PolicyType, RateComponent, RateResult } from '../core/types';
+import type { Fact, FactKey, PolicyFacts, FactStatus, InsurerId, PolicyType, RateComponent, RateResult } from '../core/types';
 import type { RunSummary } from '../server/runs';
 
 export interface InsurerMeta {
@@ -169,3 +169,30 @@ export function toInputValue(v: unknown, input: FactInput): string {
 /** Runs "Resume all" can bring back from what the server holds. Uploads cut short are left out: they need the original file. */
 export const stuckRuns = (runs: RunSummary[] | null): RunSummary[] =>
   runs?.filter((s) => s.status === 'failed' || s.status === 'awaiting_text') ?? [];
+
+export const FACT_LABELS: Record<FactKey, string> = {
+  insurerName: 'Insurer name', insurer: 'Insurer', policyType: 'Policy type', businessType: 'Business type',
+  previousInsurer: 'Previous insurer', make: 'Make', model: 'Model', fuel: 'Fuel', cngLpgKit: 'CNG/LPG kit',
+  cc: 'Engine cc', seats: 'Seats', manufactureYear: 'Manufacture year', registrationDate: 'Registration date',
+  vehicleAgeYears: 'Vehicle age (years)', registrationNumber: 'Registration number', rtoCode: 'RTO code',
+  rtoLocation: 'RTO location', state: 'State', ncbPercent: 'NCB %', covers: 'Add-on covers', gwpSlab: 'GWP slab (broker)',
+  policyStart: 'Policy start', policyEnd: 'Policy end',
+  'premium.netOd': 'Net OD premium', 'premium.netTp': 'Net TP premium', 'premium.netPremium': 'Net premium',
+  'premium.gst': 'GST', 'premium.total': 'Total payable',
+};
+
+export const fmtValue = (v: unknown, key: string) =>
+  v == null || (Array.isArray(v) && !v.length)
+    ? '—'
+    : Array.isArray(v)
+      ? v.join(', ')
+      : typeof v === 'boolean'
+        ? (v ? 'Yes' : 'No')
+        : key.startsWith('premium.') && typeof v === 'number'
+          ? fmtRupees(v)
+          : String(v);
+
+export const factRowsOf = (facts: PolicyFacts): [FactKey, Fact<unknown>][] => [
+  ...(Object.entries(facts).filter(([k]) => k !== 'premium') as [FactKey, Fact<unknown>][]),
+  ...(Object.entries(facts.premium).map(([k, f]) => [`premium.${k}`, f]) as [FactKey, Fact<unknown>][]),
+];

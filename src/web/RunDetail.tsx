@@ -3,40 +3,14 @@ import { flushSync } from 'react-dom';
 import type { AnalysisResult, ClarifyingQuestion, Fact, FactKey, FactOverrides, PolicyFacts, RateComponent, RateResult } from '../core/types';
 import type { RunRecord } from '../server/runs';
 import {
-  FACT_INPUTS, STATUS_HINT, fmtBytes, fmtDate, fmtDay, fmtRate, fmtRupees, insurerName, needsAttention, policyTypeLabel,
+  FACT_INPUTS, FACT_LABELS, STATUS_HINT, factRowsOf, fmtValue, fmtBytes, fmtDate, fmtDay, fmtRate, fmtRupees, insurerName, needsAttention, policyTypeLabel,
   rateDisplay, toInputValue, totalBrokerage, verdictHeadline,
 } from './format';
 import { Progress, type Job } from './Progress';
+import { Revisions } from './Revisions';
 import { Badge, Citations, Icon } from './ui';
 
-const FACT_LABELS: Record<FactKey, string> = {
-  insurerName: 'Insurer name', insurer: 'Insurer', policyType: 'Policy type', businessType: 'Business type',
-  previousInsurer: 'Previous insurer', make: 'Make', model: 'Model', fuel: 'Fuel', cngLpgKit: 'CNG/LPG kit',
-  cc: 'Engine cc', seats: 'Seats', manufactureYear: 'Manufacture year', registrationDate: 'Registration date',
-  vehicleAgeYears: 'Vehicle age (years)', registrationNumber: 'Registration number', rtoCode: 'RTO code',
-  rtoLocation: 'RTO location', state: 'State', ncbPercent: 'NCB %', covers: 'Add-on covers', gwpSlab: 'GWP slab (broker)',
-  policyStart: 'Policy start', policyEnd: 'Policy end',
-  'premium.netOd': 'Net OD premium', 'premium.netTp': 'Net TP premium', 'premium.netPremium': 'Net premium',
-  'premium.gst': 'GST', 'premium.total': 'Total payable',
-};
-
-const fmtValue = (v: unknown, key: string) =>
-  v == null || (Array.isArray(v) && !v.length)
-    ? '—'
-    : Array.isArray(v)
-      ? v.join(', ')
-      : typeof v === 'boolean'
-        ? (v ? 'Yes' : 'No')
-        : key.startsWith('premium.') && typeof v === 'number'
-          ? fmtRupees(v)
-          : String(v);
-
-const factRowsOf = (facts: PolicyFacts): [FactKey, Fact<unknown>][] => [
-  ...(Object.entries(facts).filter(([k]) => k !== 'premium') as [FactKey, Fact<unknown>][]),
-  ...(Object.entries(facts.premium).map(([k, f]) => [`premium.${k}`, f]) as [FactKey, Fact<unknown>][]),
-];
-
-type Tab = 'trace' | 'facts' | 'pdf';
+type Tab = 'trace' | 'facts' | 'revisions' | 'pdf';
 
 interface Props {
   run: RunRecord;
@@ -162,6 +136,7 @@ export function RunDetail({ run, job, busy, onResumeUpload, onResumeExtract, onA
                     { id: 'facts' as const, label: 'Extracted facts', short: 'Facts', count: factRowsOf(analysis.facts).filter(([, f]) => needsAttention(f.status)).length, countTone: 'warn' },
                   ]
                 : []),
+              ...(run.analyses.length > 1 ? [{ id: 'revisions' as const, label: 'Revisions', short: 'Revs', count: run.analyses.length }] : []),
               { id: 'pdf' as const, label: 'Policy PDF', short: 'PDF' },
             ]}
           />
@@ -176,6 +151,9 @@ export function RunDetail({ run, job, busy, onResumeUpload, onResumeExtract, onA
               {printing && <h2 className="print-only">Extracted facts</h2>}
               <Facts analysis={analysis} editable={latest && !busy && !printing} onAnswer={onAnswer} onPage={openPage} />
             </>
+          )}
+          {analysis && run.analyses.length > 1 && tab === 'revisions' && !printing && (
+            <Revisions analyses={run.analyses} current={rev} onOpen={setRev} />
           )}
           <PdfPanel active={!analysis || tab === 'pdf'} page={pdfPage} getPdf={getPdf} />
         </section>

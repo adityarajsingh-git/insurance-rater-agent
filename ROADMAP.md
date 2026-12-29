@@ -22,8 +22,8 @@
 - [x] Rate lookup screen (`#/lookup`): type the risk facts, get the cited verdict from the grid with no PDF, and answer the agent's questions in place
 - [ ] Grid explorer: browse each insurer's normalised grid cell by cell, linked from the cells a verdict cites
 - [ ] What-if panel on a run: change a fact and preview the rate without saving a revision
-- [ ] Compare two analyses side by side (rates, facts, trace differences)
-- [ ] Revision timeline on a run showing which answer changed the rate
+- [x] Compare two revisions of a run side by side (rates, facts, trace differences); comparing two different runs is still open
+- [x] Revision timeline on a run showing which answer changed the rate (Revisions tab)
 
 ## Product
 - [ ] Upload-a-grid flow for a new month's workbook `(owner)`
