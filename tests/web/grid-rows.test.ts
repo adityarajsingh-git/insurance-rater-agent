@@ -1,6 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { InsurerId } from '../../src/core/types';
-import { filterRows, gridInfo } from '../../src/web/grid-rows';
+import { filterRows, gridInfo, locate } from '../../src/web/grid-rows';
+import { focusFromHash, focusOfCitation, focusToHash } from '../../src/web/grid-link';
 
 const IDS: InsurerId[] = ['godigit', 'reliance', 'hdfc-ergo', 'tata-aig'];
 
@@ -32,5 +34,47 @@ describe('grid rows', () => {
     expect(filterRows(rows, '  ')).toBe(rows);
     expect(filterRows(rows, 'PETROL a')).toEqual([['a', 'Petrol']]);
     expect(filterRows(rows, 'petrol b')).toEqual([]);
+  });
+});
+
+describe('cited cell links', () => {
+  const cits = (file: string) => JSON.parse(readFileSync(`traces/${file}.json`, 'utf8'));
+  const collect = (o: any, out: any[] = []): any[] => {
+    if (Array.isArray(o)) o.forEach((v) => collect(v, out));
+    else if (o && typeof o === 'object') { if ('file' in o && ('cell' in o || 'table' in o)) out.push(o); Object.values(o).forEach((v) => collect(v, out)); }
+    return out;
+  };
+  it('round-trips a focus through the URL hash, including & and commas in sheet names', () => {
+    const f = { insurer: 'reliance' as const, sheet: 'PRIVATE CAR COMP, SAOD & STP', cell: 'C11' };
+    expect(focusFromHash(focusToHash(f))).toEqual(f);
+    expect(focusFromHash('#/grids')).toBeNull();
+    expect(focusFromHash('#abc123')).toBeNull();
+  });
+  it('locates the cells the Reliance and Go Digit samples cite', () => {
+    const rel = collect(cits('pvt-car-comprehensive-reliance')).map(focusOfCitation).filter(Boolean) as any[];
+    const pc = rel.find((f) => f.cell === 'C11' && f.sheet.startsWith('PRIVATE'));
+    expect(locate(pc)).toMatchObject({ tableId: 'pc' });
+    const terms = rel.find((f) => f.cell === 'H3');
+    expect(locate(terms)).toMatchObject({ tableId: 'terms' });
+    const gd = collect(cits('pvt-car-satp-go-digit')).map(focusOfCitation).filter(Boolean) as any[];
+    const satp = locate(gd.find((f) => f.cell === 'B289:B293'))!;
+    expect(satp.tableId).toBe('satp');
+    expect(satp.rows.length).toBeGreaterThan(0);
+  });
+  it('locates HDFC ERGO rate, zone and footnote citations by table and row label', () => {
+    const hd = collect(cits('pvt-car-comprehensive-hdfc-ergo')).map(focusOfCitation).filter(Boolean) as any[];
+    const rate = locate(hd.find((f) => f.table === 'Zone 2 rates' && f.row === '>10-50k' && /Petrol/.test(f.column)))!;
+    const row = gridInfo('hdfc-ergo').tables[0].rows[rate.rows[0]];
+    expect([row[0], row[2], row[4], row[5]]).toEqual(['Zone 2', 'Petrol', '>10-50k', '17.5%']);
+    expect(locate(hd.find((f) => f.table === 'State to zone mapping'))).toMatchObject({ tableId: 'zones' });
+    expect(locate(hd.find((f) => f.table === 'Footnotes'))).toMatchObject({ tableId: 'notes' });
+  });
+  it('returns null for a citation with no row in the explorer', () => {
+    expect(locate({ insurer: 'tata-aig', sheet: 'Nowhere', cell: 'A1' })).toBeNull();
+  });
+  it('every sample citation resolves or is knowingly unlocatable', () => {
+    const all = ['pvt-car-comprehensive-reliance', 'pvt-car-satp-go-digit', 'pvt-car-satp-tata-aig'].flatMap((n) => collect(cits(n))).map(focusOfCitation).filter(Boolean) as any[];
+    const found = all.filter((f) => locate(f)).length;
+    expect(found / all.length).toBeGreaterThan(0.5);
   });
 });

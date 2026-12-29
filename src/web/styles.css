@@ -158,6 +158,9 @@ select:focus, .text-input:focus { outline: 2px solid var(--accent-line); border-
   background: var(--sunken); border: 1px solid var(--border); color: var(--text-2); overflow-wrap: anywhere; font-weight: 400;
 }
 button.chip { cursor: pointer; }
+.chip.linked { text-decoration: none; color: var(--accent); border-color: var(--accent-line); }
+.chip.linked:hover { background: var(--accent-weak); }
+.chip.linked:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chip.more { color: var(--accent); background: var(--panel); }
 .chip.page { font-family: var(--mono); color: var(--accent); background: var(--accent-weak); border-color: var(--accent-line); }
 
@@ -491,3 +494,7 @@ button.chip { cursor: pointer; }
 .grid-table tbody tr:hover { background: var(--accent-weak); }
 .grid-more { justify-self: start; }
 .grid-empty { padding: 12px 0; }
+
+.grid-focus { margin-bottom: 12px; }
+.grid-table tr.cited td { background: var(--warn-bg); box-shadow: inset 0 1px 0 var(--warn-line), inset 0 -1px 0 var(--warn-line); font-weight: 600; }
+.grid-table tr.cited td:first-child { box-shadow: inset 3px 0 0 var(--warn), inset 0 1px 0 var(--warn-line), inset 0 -1px 0 var(--warn-line); }

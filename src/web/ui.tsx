@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import type { Citation } from '../core/types';
+import { focusOfCitation, focusToHash } from './grid-link';
 
 const TONE: Record<string, string> = {
   resolved: 'good', analysed: 'good', applicable: 'good', high: 'good', found: 'good',
@@ -83,6 +84,14 @@ export function citationText(c: Citation): string {
 
 const fileName = (path: string) => path.split('/').pop() ?? path;
 
+function Chip({ c }: { c: Citation }) {
+  const title = `${c.label ? `${c.label}\n` : ''}${fileName(c.file)}`;
+  const focus = focusOfCitation(c);
+  return focus
+    ? <a className="chip mono linked" href={focusToHash(focus)} title={`${title}\nOpen this row in the Grid explorer`}>{citationText(c)}</a>
+    : <span className="chip mono" title={title}>{citationText(c)}</span>;
+}
+
 /** Grid-cell citations as monospace chips; long lists collapse behind "+N more". */
 export function Citations({ items, limit = 4 }: { items?: Citation[]; limit?: number }) {
   const [open, setOpen] = useState(false);
@@ -91,9 +100,7 @@ export function Citations({ items, limit = 4 }: { items?: Citation[]; limit?: nu
   return (
     <span className="chips">
       {shown.map((c, i) => (
-        <span key={i} className="chip mono" title={`${c.label ? `${c.label}\n` : ''}${fileName(c.file)}`}>
-          {citationText(c)}
-        </span>
+        <Chip key={i} c={c} />
       ))}
       {items.length > limit && (
         <button type="button" className="chip more" onClick={() => setOpen(!open)} aria-expanded={open}>
