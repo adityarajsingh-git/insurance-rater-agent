@@ -530,3 +530,8 @@ kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: ce
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .compare-insurers caption { text-align: left; padding-bottom: 8px; }
 .compare-insurers .num { font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Renewals */
+.check-row { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
+.renewals-table tbody th a { color: var(--text); text-decoration: none; }
+.renewals-table tbody th a:hover { text-decoration: underline; }

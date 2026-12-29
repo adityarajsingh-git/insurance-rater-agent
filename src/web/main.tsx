@@ -7,6 +7,7 @@ import { api, downloadPdf, extractPages, sha256Hex, uploadMissingChunks } from '
 import { Progress, type Job } from './Progress';
 import { BatchQueue, type QueueItem } from './BatchQueue';
 import { Portfolio } from './Portfolio';
+import { Renewals } from './Renewals';
 // Lazy: it pulls in every insurer grid, which the first screen does not need.
 const GridExplorer = lazy(() => import('./GridExplorer').then((m) => ({ default: m.GridExplorer })));
 const Lookup = lazy(() => import('./Lookup').then((m) => ({ default: m.Lookup })));
@@ -21,10 +22,11 @@ import './styles.css';
 
 const GRIDS = '/grids'; // `#/grids`, the grid explorer
 const LOOKUP = '/lookup'; // `#/lookup`, the PDF-free rate lookup
+const RENEWALS = '/renewals'; // `#/renewals`, policies by end date
 const PORTFOLIO = '/portfolio'; // `#/portfolio`; run ids are plain base36, so it cannot collide with one
 const hashId = () => decodeURIComponent(location.hash.slice(1));
 /** Screens, as opposed to run ids; a route may carry a `?query`. */
-const isRoute = (id: string) => [PORTFOLIO, LOOKUP, GRIDS, COMPARE].includes(id.split('?')[0]);
+const isRoute = (id: string) => [PORTFOLIO, RENEWALS, LOOKUP, GRIDS, COMPARE].includes(id.split('?')[0]);
 const isPdf = (f: File) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
 
 function App() {
@@ -341,7 +343,7 @@ function App() {
       else if (act === 'new') !k.busy && k.choose();
       else if (act === 'search') (setDrawer(true), setTimeout(() => searchInput.current?.focus()));
       else if (act === 'next' || act === 'prev') { const id = stepId(k.ids, k.selectedId, act === 'next' ? 1 : -1); if (id && id !== k.selectedId) location.hash = id; }
-      else location.hash = { home: '', portfolio: PORTFOLIO, lookup: LOOKUP, grids: GRIDS, compare: compareHash('', '') }[act];
+      else location.hash = { home: '', portfolio: PORTFOLIO, renewals: RENEWALS, lookup: LOOKUP, grids: GRIDS, compare: compareHash('', '') }[act];
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -384,6 +386,9 @@ function App() {
         </a>
         <a className={`button ghost portfolio-link${selectedId === PORTFOLIO ? ' active' : ''}`} href={`#${PORTFOLIO}`} aria-current={selectedId === PORTFOLIO ? 'page' : undefined}>
           <Icon name="grid" size={16} /> <span className="hide-sm">Portfolio</span>
+        </a>
+        <a className={`button ghost portfolio-link${selectedId === RENEWALS ? ' active' : ''}`} href={`#${RENEWALS}`} aria-current={selectedId === RENEWALS ? 'page' : undefined}>
+          <Icon name="doc" size={16} /> <span className="hide-sm">Renewals</span>
         </a>
         <a className={`button ghost portfolio-link${selectedId === LOOKUP ? ' active' : ''}`} href={`#${LOOKUP}`} aria-current={selectedId === LOOKUP ? 'page' : undefined}>
           <Icon name="search" size={16} /> <span className="hide-sm">Rate lookup</span>
@@ -494,6 +499,7 @@ function App() {
           </div>
         )}
         {selectedId === PORTFOLIO && <Portfolio />}
+        {selectedId === RENEWALS && <Renewals />}
         {parseCompare(selectedId) && (parseCompare(selectedId)!.ids ? <CompareMany ids={parseCompare(selectedId)!.ids!} /> : <Compare a={parseCompare(selectedId)!.a} b={parseCompare(selectedId)!.b} />)}
         {selectedId === LOOKUP && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><Lookup /></Suspense>}
         {selectedId.split('?')[0] === GRIDS && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><GridExplorer /></Suspense>}

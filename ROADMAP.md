@@ -39,7 +39,7 @@
 
 ## Next up
 - [x] Rate lookup compares all four insurers for the same risk (insurer select: "Compare all insurers"), ranked by expected brokerage; Open jumps to that insurer's verdict
-- [ ] Renewals screen (`#/renewals`): policies grouped by expiry (overdue, 30, 60, 90 days) from the extracted policy end date, with an iCalendar export of the reminders
+- [x] Renewals screen (`#/renewals`, `g e`): policies grouped by expiry (expired, 30, 60, 90 days) from the extracted policy end date, renewed ones detected by registration, iCalendar export of the reminders
 - [ ] Portfolio "Needs attention" queue: one list of every run waiting for an answer, failed or unsupported, with the question inline
 - [ ] Run notes: free-text note and tags per run, searchable in history and shown in the Portfolio CSV
 - [ ] Data-quality report: facts the engine read with low OCR confidence across all runs, with a jump to the page
