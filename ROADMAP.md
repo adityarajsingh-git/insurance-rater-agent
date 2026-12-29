@@ -36,3 +36,11 @@
 - [x] Portfolio rows can be ticked (two at a time) and opened in Compare; Compare exports a CSV and prints
 - [x] Portfolio shows brokerage and effective rate by policy type
 - [x] Compare several (3+) policies as columns (`#/compare?ids=a,b,c`, up to six, ticked in Portfolio; only differing facts shown; CSV and print)
+
+## Next up
+- [ ] Rate lookup can compare all four insurers for the same risk, ranked by expected brokerage, and one click opens that insurer's full verdict
+- [ ] Renewals screen (`#/renewals`): policies grouped by expiry (overdue, 30, 60, 90 days) from the extracted policy end date, with an iCalendar export of the reminders
+- [ ] Portfolio "Needs attention" queue: one list of every run waiting for an answer, failed or unsupported, with the question inline
+- [ ] Run notes: free-text note and tags per run, searchable in history and shown in the Portfolio CSV
+- [ ] Data-quality report: facts the engine read with low OCR confidence across all runs, with a jump to the page
+- [ ] Grid change report: given two grid versions of an insurer, list the rates that moved `(owner)`
