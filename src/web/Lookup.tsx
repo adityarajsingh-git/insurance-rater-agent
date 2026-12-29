@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { LOOKUP_KEYS, lookupRate, type LookupForm } from '../core/lookup';
+import { LOOKUP_KEYS, compareInsurers, lookupRate, type LookupForm } from '../core/lookup';
 import type { FactKey, FactOverrides } from '../core/types';
-import { FACT_INPUTS, INSURERS } from './format';
+import { FACT_INPUTS, INSURERS, fmtRupees, rateDisplay } from './format';
 import { Questions, Trace, Verdict } from './RunDetail';
-import { Icon } from './ui';
+import { Badge, Icon } from './ui';
 
 const LABELS: Record<(typeof LOOKUP_KEYS)[number], string> = {
   policyType: 'Policy type', businessType: 'Business type', fuel: 'Fuel', cngLpgKit: 'CNG/LPG kit', cc: 'Engine cc',
@@ -12,6 +12,7 @@ const LABELS: Record<(typeof LOOKUP_KEYS)[number], string> = {
   'premium.netOd': 'Net OD premium (₹)', 'premium.netTp': 'Net TP premium (₹)', 'premium.netPremium': 'Net premium (₹)',
 };
 
+const ALL = 'all'; // the insurer select's "compare every insurer" choice
 const today = () => new Date().toISOString().slice(0, 10);
 const initial = (): LookupForm => ({ insurer: '', policyStart: today() });
 
@@ -19,7 +20,9 @@ const initial = (): LookupForm => ({ insurer: '', policyStart: today() });
 export function Lookup() {
   const [form, setForm] = useState<LookupForm>(initial);
   const set = (k: string, v: string) => setForm((f) => ({ ...f, [k]: v }));
-  const outcome = useMemo(() => (form.insurer ? lookupRate(form) : null), [form]);
+  const all = form.insurer === ALL;
+  const outcome = useMemo(() => (form.insurer && !all ? lookupRate(form) : null), [form, all]);
+  const rows = useMemo(() => (all ? compareInsurers(form) : []), [form, all]);
   const analysis = outcome?.ok ? outcome.analysis : null;
   const [showTrace, setShowTrace] = useState(false);
 
@@ -46,6 +49,7 @@ export function Lookup() {
           <span>Insurer</span>
           <select value={form.insurer ?? ''} onChange={(e) => set('insurer', e.target.value)}>
             <option value="">Choose an insurer…</option>
+            <option value={ALL}>Compare all insurers</option>
             {Object.entries(INSURERS).map(([id, m]) => <option key={id} value={id}>{m.name} · {m.gridKind}</option>)}
           </select>
         </label>
@@ -81,6 +85,36 @@ export function Lookup() {
           <strong>Choose an insurer to start</strong>
           <p className="muted">The rate appears here as you fill in the details, with the grid cells it comes from.</p>
         </div>
+      )}
+      {all && (
+        <section className="card" aria-label="Insurer comparison">
+          <div className="table-scroll">
+            <table className="rev-table compare-insurers">
+              <caption className="muted">Same risk at every insurer, most brokerage first</caption>
+              <thead><tr><th>Insurer</th><th>Status</th><th>OD rate</th><th>TP rate</th><th>Brokerage</th><th><span className="sr-only">Open</span></th></tr></thead>
+              <tbody>
+                {rows.map(({ insurer, outcome: o, brokerage }) => {
+                  const r = o.ok ? o.analysis.result : null;
+                  return (
+                    <tr key={insurer}>
+                      <th scope="row">{INSURERS[insurer].name}</th>
+                      <td>{r ? <Badge value={r.status} /> : <span className="muted">{o.ok ? '' : o.error}</span>}</td>
+                      <td>{r ? rateDisplay(r.od) : '—'}</td>
+                      <td>{r ? rateDisplay(r.tp) : '—'}</td>
+                      <td className="num">{fmtRupees(brokerage)}</td>
+                      <td><button className="ghost" onClick={() => set('insurer', insurer)} aria-label={`Open the ${INSURERS[insurer].name} verdict`}>Open</button></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted">
+            {rows.every((r) => r.brokerage == null)
+              ? 'No insurer has a settled rupee amount yet. Fill in the risk and the net OD / TP premium; "Open" shows what each insurer still needs.'
+              : 'Rupee amounts need the net premium bases; an insurer that still needs a fact is listed after the settled ones.'}
+          </p>
+        </section>
       )}
       {outcome && !outcome.ok && (
         <div className="alert error" role="alert"><Icon name="bad" /><span>{outcome.error}</span></div>

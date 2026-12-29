@@ -38,7 +38,7 @@
 - [x] Compare several (3+) policies as columns (`#/compare?ids=a,b,c`, up to six, ticked in Portfolio; only differing facts shown; CSV and print)
 
 ## Next up
-- [ ] Rate lookup can compare all four insurers for the same risk, ranked by expected brokerage, and one click opens that insurer's full verdict
+- [x] Rate lookup compares all four insurers for the same risk (insurer select: "Compare all insurers"), ranked by expected brokerage; Open jumps to that insurer's verdict
 - [ ] Renewals screen (`#/renewals`): policies grouped by expiry (overdue, 30, 60, 90 days) from the extracted policy end date, with an iCalendar export of the reminders
 - [ ] Portfolio "Needs attention" queue: one list of every run waiting for an answer, failed or unsupported, with the question inline
 - [ ] Run notes: free-text note and tags per run, searchable in history and shown in the Portfolio CSV

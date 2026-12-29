@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { analyse } from '../src/core/agent';
 import { getFact } from '../src/core/extract/common';
-import { LOOKUP_KEYS, lookupRate, type LookupForm } from '../src/core/lookup';
+import { LOOKUP_KEYS, compareInsurers, lookupRate, type LookupForm } from '../src/core/lookup';
 import type { PageText } from '../src/core/types';
 
 const SAMPLES: [string, string][] = [
@@ -49,5 +49,22 @@ describe('lookupRate', () => {
 
   it('never throws on an empty form for a chosen insurer', () => {
     for (const [, insurer] of SAMPLES) expect(() => lookupRate({ insurer })).not.toThrow();
+  });
+});
+
+describe('compareInsurers', () => {
+  it('rates the risk at all four insurers and never throws on an empty form', () => {
+    expect(compareInsurers({}).map((c) => c.insurer).sort()).toEqual(['godigit', 'hdfc-ergo', 'reliance', 'tata-aig']);
+  });
+
+  it('puts the highest settled brokerage first and unsettled rows last', () => {
+    const form: LookupForm = { policyType: 'satp', businessType: 'renewal', fuel: 'petrol', cc: '1197', rtoCode: 'DL-9', vehicleAgeYears: '3', ncbPercent: '20', policyStart: '2026-03-10', 'premium.netTp': '3416', 'premium.netPremium': '2154' };
+    const rows = compareInsurers(form);
+    expect(rows[0].insurer).toBe('tata-aig');
+    expect(rows[0].brokerage).toBe(818.52);
+    const money = rows.map((r) => r.brokerage);
+    const settled = money.filter((m) => m != null) as number[];
+    expect(money.slice(0, settled.length)).toEqual(settled);
+    expect([...settled].sort((a, b) => b - a)).toEqual(settled);
   });
 });

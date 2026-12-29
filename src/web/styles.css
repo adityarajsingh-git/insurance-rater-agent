@@ -525,3 +525,8 @@ kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: ce
 .whatif-form .field.changed select, .whatif-form .field.changed input { border-color: var(--accent); background: var(--accent-weak); }
 .whatif-actions { display: flex; gap: 8px; margin-top: 12px; }
 .chip[aria-pressed='true'] { background: var(--accent-soft, var(--sunken)); border-color: var(--accent-line); color: var(--accent); }
+
+/* Lookup: all-insurer comparison */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.compare-insurers caption { text-align: left; padding-bottom: 8px; }
+.compare-insurers .num { font-variant-numeric: tabular-nums; text-align: right; }

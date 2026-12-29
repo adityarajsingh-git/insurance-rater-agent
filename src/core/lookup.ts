@@ -53,3 +53,25 @@ export function lookupRate(form: LookupForm): LookupOutcome {
     return { ok: false, error: `The grid lookup failed: ${String(err)}` };
   }
 }
+
+export interface InsurerComparison {
+  insurer: InsurerId;
+  outcome: LookupOutcome;
+  /** Settled expected brokerage in rupees; null while ambiguous, unsupported or without a premium base. */
+  brokerage: number | null;
+}
+
+const ALL_INSURERS: InsurerId[] = ['godigit', 'reliance', 'hdfc-ergo', 'tata-aig'];
+
+/** Rates the same typed-in risk at every insurer. Resolved rows with the most brokerage come first, then the rest in a fixed order. */
+export function compareInsurers(form: LookupForm): InsurerComparison[] {
+  return ALL_INSURERS.map((insurer, i) => {
+    const outcome = lookupRate({ ...form, insurer });
+    const r = outcome.ok ? outcome.analysis.result : null;
+    const parts = r?.status === 'resolved' ? [r.od, r.tp].filter((c) => c.applicability === 'applicable' && c.expectedBrokerage != null) : [];
+    const brokerage = parts.length ? Math.round(parts.reduce((n, c) => n + (c.expectedBrokerage ?? 0), 0) * 100) / 100 : null;
+    return { insurer, outcome, brokerage, i };
+  })
+    .sort((a, b) => (b.brokerage ?? -1) - (a.brokerage ?? -1) || a.i - b.i)
+    .map(({ i: _i, ...rest }) => rest);
+}
