@@ -5,6 +5,7 @@ import type { RunRecord, RunSummary } from '../server/runs';
 import { INSURERS, fmtRate, insurerName, matchesQuery, policyTypeLabel, relTime } from './format';
 import { api, downloadPdf, extractPages, sha256Hex, uploadMissingChunks } from './lib';
 import { Progress, type Job } from './Progress';
+import { BatchQueue, type QueueItem } from './BatchQueue';
 import { RunDetail } from './RunDetail';
 import { Icon, toneOf } from './ui';
 import './styles.css';
@@ -21,6 +22,7 @@ function App() {
   const [runError, setRunError] = useState<string | null>(null);
   const [job, setJob] = useState<Job | null>(null);
   const [jobError, setJobError] = useState<string | null>(null);
+  const [queue, setQueue] = useState<QueueItem[] | null>(null);
   const [dragging, setDragging] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const localPdfs = useRef(new Map<string, Blob>()); // files picked in this tab, so viewing them needs no download
@@ -84,7 +86,7 @@ function App() {
     }
   }
 
-  async function extractAndAnalyse(r: RunRecord, pdf: Blob) {
+  async function extractAndAnalyse(r: RunRecord, pdf: Blob): Promise<RunRecord> {
     const base = { runId: r.id, fileName: r.fileName };
     const pages = await extractPages(pdf, (p) =>
       setJob({
@@ -95,35 +97,71 @@ function App() {
       }),
     );
     setJob({ ...base, step: 'analyse', label: 'Matching the policy against the grid…' });
-    show(await api.pages(r.id, pages));
+    const done = await api.pages(r.id, pages);
+    show(done);
+    return done;
   }
 
-  /** New upload, or resuming an interrupted one when `resume` is given (the file must be byte-identical). */
+  /**
+   * Upload, read and analyse one PDF. With `resume` it continues an interrupted run (the file must be byte-identical).
+   * `onCreated` fires once the run exists; a batch passes it to track the run, a single upload opens it instead.
+   */
+  async function pipeline(getFile: () => Promise<File>, fileName: string, resume?: RunRecord, onCreated?: (r: RunRecord) => void): Promise<RunRecord> {
+    setJob({ runId: resume?.id, fileName, step: 'upload', label: 'Preparing the file…' });
+    const file = await getFile();
+    if (!isPdf(file)) throw new Error(`${file.name} is not a PDF. Upload the policy schedule as a PDF.`);
+    setJob({ runId: resume?.id, fileName, step: 'upload', label: 'Computing checksum…' });
+    const sha = await sha256Hex(await file.arrayBuffer());
+    let r = resume;
+    if (r) {
+      if (sha !== r.sha256) throw new Error(`${file.name} is not the file this run was started with (checksum differs).`);
+    } else {
+      r = await api.create(file, sha);
+      onCreated ? onCreated(r) : select(r.id);
+      refreshList();
+    }
+    localPdfs.current.set(r.id, file);
+    const id = r.id;
+    if (r.status === 'uploading') {
+      r = await uploadMissingChunks(r, file, (done, total) =>
+        setJob({ runId: id, fileName, step: 'upload', label: `Uploading chunk ${done} of ${total}`, progress: done / total }),
+      );
+      show(r);
+    }
+    return extractAndAnalyse(r, file);
+  }
+
   function processFile(getFile: () => Promise<File>, fileName: string, resume?: RunRecord) {
     void runJob({ runId: resume?.id, fileName, step: 'upload', label: 'Preparing the file…' }, async () => {
-      const file = await getFile();
-      if (!isPdf(file)) throw new Error(`${file.name} is not a PDF. Upload the policy schedule as a PDF.`);
-      setJob({ runId: resume?.id, fileName, step: 'upload', label: 'Computing checksum…' });
-      const sha = await sha256Hex(await file.arrayBuffer());
-      let r = resume;
-      if (r) {
-        if (sha !== r.sha256) throw new Error(`${file.name} is not the file this run was started with (checksum differs).`);
-      } else {
-        r = await api.create(file, sha);
-        select(r.id);
-        refreshList();
-      }
-      localPdfs.current.set(r.id, file);
-      const id = r.id;
-      if (r.status === 'uploading') {
-        r = await uploadMissingChunks(r, file, (done, total) =>
-          setJob({ runId: id, fileName, step: 'upload', label: `Uploading chunk ${done} of ${total}`, progress: done / total }),
-        );
-        show(r);
-      }
-      await extractAndAnalyse(r, file);
+      await pipeline(getFile, fileName, resume);
     });
   }
+
+  /** Several PDFs at once: processed one after another (OCR is CPU-bound), each tracked in the queue card. */
+  async function processBatch(files: File[]) {
+    const patch = (key: number, p: Partial<QueueItem>) => setQueue((q) => q?.map((it) => (it.key === key ? { ...it, ...p } : it)) ?? null);
+    setJobError(null);
+    setQueue(files.map((f, i) => ({ key: i, fileName: f.name, state: 'waiting' })));
+    for (const [i, f] of files.entries()) {
+      patch(i, { state: 'working' });
+      try {
+        const r = await pipeline(async () => f, f.name, undefined, (c) => patch(i, { runId: c.id }));
+        patch(i, { state: 'done', result: r.analyses.at(-1)?.result.status ?? null });
+      } catch (e) {
+        patch(i, { state: 'failed', error: (e as Error).message });
+      }
+    }
+    setJob(null);
+    refreshList();
+  }
+
+  /** One file opens its run; several go through the batch queue. */
+  const uploadFiles = (files: File[]) => {
+    if (busyRef.current || !files.length) return;
+    if (files.length === 1) return uploadFile(files[0]);
+    busyRef.current = true;
+    void processBatch(files);
+  };
 
   const uploadFile = (file: File, resume?: RunRecord) => {
     if (busyRef.current) return;
@@ -203,8 +241,7 @@ function App() {
       e.preventDefault();
       depth = 0;
       setDragging(false);
-      const f = e.dataTransfer?.files[0];
-      if (f) uploadFile(f);
+      uploadFiles([...(e.dataTransfer?.files ?? [])]);
     };
     addEventListener('dragenter', enter);
     addEventListener('dragover', over);
@@ -228,11 +265,12 @@ function App() {
         ref={fileInput}
         type="file"
         accept="application/pdf,.pdf"
+        multiple
         hidden
         onChange={(e) => {
-          const f = e.target.files?.[0];
+          const files = [...(e.target.files ?? [])];
           e.target.value = '';
-          if (f) uploadFile(f);
+          uploadFiles(files);
         }}
       />
       <header className="topbar">
@@ -324,8 +362,9 @@ function App() {
             <button className="link" onClick={() => setJobError(null)}>Dismiss</button>
           </div>
         )}
+        {!selectedId && queue && <BatchQueue items={queue} job={job} onOpen={select} onDismiss={() => setQueue(null)} />}
         {!selectedId && (
-          job && !job.runId ? <Progress job={job} /> : <Home busy={busy} onChoose={chooseFile} onSample={trySample} />
+          job && !job.runId && !queue ? <Progress job={job} /> : <Home busy={busy} onChoose={chooseFile} onSample={trySample} />
         )}
         {runError && (
           <div className="alert error" role="alert">
@@ -354,7 +393,7 @@ function App() {
         <div className="drop-overlay" aria-hidden="true">
           <div>
             <Icon name="upload" size={36} />
-            <strong>Drop the policy PDF to analyse it</strong>
+            <strong>Drop the policy PDFs to analyse them</strong>
             <span>Text is read in your browser; scanned pages are OCR'd</span>
           </div>
         </div>
@@ -375,8 +414,8 @@ function Home({ busy, onChoose, onSample }: { busy: boolean; onChoose: () => voi
         </p>
         <button className="dropcard" onClick={onChoose} disabled={busy}>
           <span className="drop-icon"><Icon name="upload" size={26} /></span>
-          <strong>Drop a policy PDF here, or click to choose one</strong>
-          <span className="muted">PDF up to 25 MB · text-layer and scanned policies both work</span>
+          <strong>Drop policy PDFs here, or click to choose</strong>
+          <span className="muted">One or several PDFs, up to 25 MB each · text-layer and scanned policies both work</span>
         </button>
       </section>
 
