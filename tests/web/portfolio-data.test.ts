@@ -52,8 +52,9 @@ describe('csv export', () => {
     expect(lines).toHaveLength(5);
     expect(lines[0]).toMatch(/^File,Analysed on,Insurer/);
     expect(lines[1]).toContain('pvt-car-satp-go-digit.pdf,2026-03-01,Go Digit');
-    expect(lines[1].endsWith(',1007.72')).toBe(true);
-    expect(lines[3].endsWith(',')).toBe(true); // ambiguous: empty total
+    expect(lines[0].endsWith(',Tags,Note')).toBe(true);
+    expect(lines[1].endsWith(',1007.72,,')).toBe(true);
+    expect(lines[3].endsWith(',,,')).toBe(true); // ambiguous: empty total, tags and note
   });
 });
 
@@ -107,5 +108,12 @@ describe('date, policy type filters and statement', () => {
   it('describes the active filters', () => {
     expect(describeFilter(base)).toBe('');
     expect(describeFilter({ ...base, insurer: 'godigit', from: '2026-03-01' })).toContain('from 2026-03-01');
+  });
+});
+
+describe('notes in the csv', () => {
+  it('adds tags and the note, and neutralises a formula in the note', () => {
+    const r = toRow({ ...run(SAMPLES[0], 0), tags: ['fleet', 'renewal call'], note: '=1+1, check' });
+    expect(toCsv([r]).split('\r\n')[1].endsWith(`,fleet; renewal call,"'=1+1, check"`)).toBe(true);
   });
 });

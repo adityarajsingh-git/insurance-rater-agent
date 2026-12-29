@@ -9,6 +9,8 @@ import {
   chunkLength,
   expectedChunkCount,
   newRunId,
+  normaliseTags,
+  NOTE_MAX,
   type RunRecord,
 } from './runs';
 import type { RunStore } from './store';
@@ -231,6 +233,23 @@ async function route(req: Request, deps: ApiDeps): Promise<Response> {
     if (run.pages.length === 0) throw new HttpError(409, 'Run has no extracted page text yet');
     run.overrides = { ...run.overrides, ...overrides };
     return json(await runAnalysis(run, deps));
+  }
+
+  // /api/runs/:id/notes
+  if (parts.length === 3 && parts[2] === 'notes') {
+    allow('PUT');
+    const body = await readJson(req);
+    if (typeof body.note !== 'string' || body.note.length > NOTE_MAX) throw new HttpError(400, `note must be text of at most ${NOTE_MAX} characters`);
+    if (!Array.isArray(body.tags) || body.tags.some((t) => typeof t !== 'string')) throw new HttpError(400, 'tags must be a list of text');
+    try {
+      run.tags = normaliseTags(body.tags as string[]);
+    } catch (e) {
+      throw new HttpError(400, (e as Error).message);
+    }
+    run.note = body.note.trim();
+    run.updatedAt = new Date().toISOString();
+    await store.putRun(run);
+    return json(run);
   }
 
   throw new HttpError(404, 'Not found');

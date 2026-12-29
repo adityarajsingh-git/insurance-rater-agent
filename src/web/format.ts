@@ -112,7 +112,7 @@ export const needsAttention = (s: FactStatus) => s === 'missing' || s === 'ambig
 
 /** History search: file name, insurer, policy type and status, case-insensitive, all words must match. */
 export function matchesQuery(s: RunSummary, query: string): boolean {
-  const hay = [s.fileName, insurerName(s.insurer), s.insurer, policyTypeLabel(s.policyType), s.policyType, s.resultStatus ?? s.status]
+  const hay = [s.fileName, insurerName(s.insurer), s.insurer, policyTypeLabel(s.policyType), s.policyType, s.resultStatus ?? s.status, s.note, ...(s.tags ?? [])]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();

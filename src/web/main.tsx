@@ -424,7 +424,7 @@ function App() {
         </div>
         <label className="search">
           <Icon name="search" size={15} />
-          <input ref={searchInput} type="search" placeholder="Search file, insurer, status" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search history" />
+          <input ref={searchInput} type="search" placeholder="Search file, insurer, status, tag" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search history" />
         </label>
         {jobElsewhere && (
           <button className="job-pill" onClick={() => select(jobElsewhere.runId!)}>
@@ -460,6 +460,7 @@ function App() {
                       {' · '}
                       {relTime(s.createdAt)}
                     </span>
+                    {(s.tags?.length ?? 0) > 0 && <span className="h-tags">{s.tags?.map((t) => <span key={t} className="tag">{t}</span>)}</span>}
                   </span>
                   {(s.odRate != null || s.tpRate != null) && (
                     <span className="h-rates">
@@ -521,6 +522,10 @@ function App() {
             onAnswer={(o) => answer(run, o)}
             getPdf={() => getPdf(run)}
             onDelete={() => void removeRun(run)}
+            onSaveNotes={async (note, tags) => {
+              show(await api.notes(run.id, note, tags));
+              refreshList();
+            }}
           />
         )}
       </main>

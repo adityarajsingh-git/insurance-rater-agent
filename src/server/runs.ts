@@ -30,6 +30,9 @@ export interface RunRecord {
   overrides: FactOverrides;
   analyses: AnalysisResult[]; // every (re-)analysis appended, latest last
   error: string | null;
+  /** Free-text note and tags the user attached; absent on runs saved before notes existed. */
+  note?: string;
+  tags?: string[];
 }
 
 export interface RunSummary {
@@ -42,6 +45,9 @@ export interface RunSummary {
   resultStatus: ResultStatus | null;
   odRate: number | null;
   tpRate: number | null;
+  /** Absent on summaries stored before notes existed. */
+  note?: string;
+  tags?: string[];
 }
 
 /** Time-sortable id: zero-padded base36 epoch millis + 8 random chars. */
@@ -72,5 +78,20 @@ export function summarise(run: RunRecord): RunSummary {
     resultStatus: latest?.result.status ?? null,
     odRate: latest?.result.od.ratePercent ?? null,
     tpRate: latest?.result.tp.ratePercent ?? null,
+    note: run.note ?? '',
+    tags: run.tags ?? [],
   };
+}
+
+export const NOTE_MAX = 2000;
+export const TAG_MAX = 30;
+export const TAGS_MAX = 10;
+
+/** Tags from a comma-separated string or a list: trimmed, lower-cased, de-duplicated, empty ones dropped. Throws when too many or too long. */
+export function normaliseTags(input: string | string[]): string[] {
+  const raw = typeof input === 'string' ? input.split(',') : input;
+  const tags = [...new Set(raw.map((t) => t.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean))];
+  if (tags.length > TAGS_MAX) throw new Error(`Use at most ${TAGS_MAX} tags`);
+  if (tags.some((t) => t.length > TAG_MAX)) throw new Error(`A tag can be at most ${TAG_MAX} characters`);
+  return tags;
 }

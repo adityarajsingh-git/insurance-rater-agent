@@ -414,7 +414,7 @@ button.chip { cursor: pointer; }
   :root { background: #fff; font-size: 11px; }
   .app { display: block; height: auto; }
   .topbar, .sidebar, .scrim, .run-actions, .tabs, .pdf-panel, .facts-bar, .facts td.actions, .facts th:last-child,
-  .questions form, .cells summary, .section-head .link, .drop-overlay, .alert, button.chip.more { display: none !important; }
+  .questions form, .cells summary, .section-head .link, .drop-overlay, .alert, .notes, button.chip.more { display: none !important; }
   .main { overflow: visible; padding: 0; }
   .card, .tile { box-shadow: none; break-inside: avoid; }
   .tabs-card, .facts tr { break-inside: auto; }
@@ -535,3 +535,8 @@ kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: ce
 .check-row { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
 .renewals-table tbody th a { color: var(--text); text-decoration: none; }
 .renewals-table tbody th a:hover { text-decoration: underline; }
+
+.notes .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-bottom: 10px; }
+.notes textarea { resize: vertical; font: inherit; color: var(--text); }
+.h-tags { display: flex; gap: 4px; margin-top: 3px; overflow: hidden; }
+.tag { font-size: 11px; padding: 0 6px; border-radius: 999px; background: var(--accent-weak); color: var(--accent); white-space: nowrap; }

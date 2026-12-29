@@ -20,6 +20,8 @@ export interface PortfolioRow {
   /** Null while the rate is ambiguous or unsupported: only settled amounts are counted. */
   brokerage: number | null;
   needsAnswer: boolean;
+  tags: string[];
+  note: string;
 }
 
 export function toRow(run: RunRecord): PortfolioRow {
@@ -42,6 +44,8 @@ export function toRow(run: RunRecord): PortfolioRow {
     tpBrokerage: money(r?.tp),
     brokerage: r && settled ? totalBrokerage(r) : null,
     needsAnswer: r?.status === 'ambiguous',
+    tags: run.tags ?? [],
+    note: run.note ?? '',
   };
 }
 
@@ -160,7 +164,7 @@ export function filterRows(rows: PortfolioRow[], f: PortfolioFilter): PortfolioR
   );
 }
 
-const HEADER = ['File', 'Analysed on', 'Insurer', 'Policy type', 'Status', 'OD rate %', 'OD base', 'OD brokerage', 'TP rate %', 'TP base', 'TP brokerage', 'Total brokerage'];
+const HEADER = ['File', 'Analysed on', 'Insurer', 'Policy type', 'Status', 'OD rate %', 'OD base', 'OD brokerage', 'TP rate %', 'TP base', 'TP brokerage', 'Total brokerage', 'Tags', 'Note'];
 
 /** One CSV cell, quoted when needed. A leading = + - @ is prefixed with ' so spreadsheets never run a file name as a formula. */
 export function csvCell(v: string | number | null): string {
@@ -174,7 +178,7 @@ export function toCsv(rows: PortfolioRow[]): string {
   const lines = rows.map((r) =>
     [
       r.fileName, r.createdAt.slice(0, 10), insurerName(r.insurer), policyTypeLabel(r.policyType as never), r.status.replace(/_/g, ' '),
-      r.odRate, r.odBase, r.odBrokerage, r.tpRate, r.tpBase, r.tpBrokerage, r.brokerage,
+      r.odRate, r.odBase, r.odBrokerage, r.tpRate, r.tpBase, r.tpBrokerage, r.brokerage, r.tags.join('; '), r.note,
     ].map(csvCell).join(','),
   );
   return [HEADER.join(','), ...lines].join('\r\n') + '\r\n';

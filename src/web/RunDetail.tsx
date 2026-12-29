@@ -7,6 +7,7 @@ import {
   rateDisplay, toInputValue, totalBrokerage, verdictHeadline,
 } from './format';
 import { Progress, type Job } from './Progress';
+import { Notes } from './Notes';
 import { Revisions } from './Revisions';
 import { compareHash } from './run-compare';
 import { Badge, Citations, Icon } from './ui';
@@ -25,9 +26,10 @@ interface Props {
   onAnswer: (overrides: FactOverrides) => void;
   getPdf: () => Promise<Blob>;
   onDelete: () => void;
+  onSaveNotes: (note: string, tags: string[]) => Promise<void>;
 }
 
-export function RunDetail({ run, job, busy, onResumeUpload, onResumeExtract, onAnswer, getPdf, onDelete }: Props) {
+export function RunDetail({ run, job, busy, onResumeUpload, onResumeExtract, onAnswer, getPdf, onDelete, onSaveNotes }: Props) {
   const latestRev = run.analyses.length - 1;
   const [rev, setRev] = useState(latestRev);
   useEffect(() => setRev(run.analyses.length - 1), [run.analyses.length]); // jump to a new revision when it lands
@@ -169,6 +171,7 @@ export function RunDetail({ run, job, busy, onResumeUpload, onResumeExtract, onA
           <PdfPanel active={!analysis || tab === 'pdf'} page={pdfPage} getPdf={getPdf} />
         </section>
       )}
+      <Notes run={run} onSave={onSaveNotes} />
     </article>
   );
 }
@@ -186,7 +189,7 @@ function usePrinting() {
   return printing;
 }
 
-function RunBanners({ run, busy, onResumeUpload, onResumeExtract, onAnswer }: Omit<Props, 'job' | 'getPdf' | 'onDelete'>) {
+function RunBanners({ run, busy, onResumeUpload, onResumeExtract, onAnswer }: Omit<Props, 'job' | 'getPdf' | 'onDelete' | 'onSaveNotes'>) {
   if (run.status === 'uploading')
     return (
       <div className="alert warn">

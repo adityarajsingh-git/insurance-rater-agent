@@ -193,3 +193,30 @@ describe('API validation', () => {
     expect((await call('GET', `/api/runs/${run.id}/pages`)).status).toBe(405);
   });
 });
+
+describe('run notes', () => {
+  it('saves a note and normalised tags, and exposes them in the list summary', async () => {
+    const run = await createRun();
+    const res = await call('PUT', `/api/runs/${run.id}/notes`, { note: '  call back Monday ', tags: [' Fleet ', 'fleet', 'Renewal  call', ''] });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ note: 'call back Monday', tags: ['fleet', 'renewal call'] });
+    const list = await call('GET', '/api/runs');
+    expect(list.body[0]).toMatchObject({ note: 'call back Monday', tags: ['fleet', 'renewal call'] });
+  });
+  it('rejects bad input and wrong methods', async () => {
+    const run = await createRun();
+    const put = (b: unknown) => call('PUT', `/api/runs/${run.id}/notes`, b);
+    expect((await put({ note: 5, tags: [] })).status).toBe(400);
+    expect((await put({ note: 'x'.repeat(2001), tags: [] })).status).toBe(400);
+    expect((await put({ note: '', tags: [1] })).status).toBe(400);
+    expect((await put({ note: '', tags: ['x'.repeat(31)] })).status).toBe(400);
+    expect((await put({ note: '', tags: Array.from({ length: 11 }, (_, i) => `t${i}`) })).status).toBe(400);
+    expect((await call('POST', `/api/runs/${run.id}/notes`, {})).status).toBe(405);
+  });
+  it('clears a note by saving empty values', async () => {
+    const run = await createRun();
+    await call('PUT', `/api/runs/${run.id}/notes`, { note: 'a', tags: ['b'] });
+    const res = await call('PUT', `/api/runs/${run.id}/notes`, { note: '', tags: [] });
+    expect(res.body).toMatchObject({ note: '', tags: [] });
+  });
+});

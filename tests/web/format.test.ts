@@ -98,3 +98,13 @@ describe('labels and inputs', () => {
     for (const m of Object.values(INSURERS)) expect(existsSync(`sample-policies/${m.sample}`), m.sample).toBe(true);
   });
 });
+
+import { matchesQuery as mq } from '../../src/web/format';
+describe('history search over notes and tags', () => {
+  const s = { id: 'a', createdAt: '', fileName: 'x.pdf', status: 'analysed', insurer: null, policyType: null, resultStatus: null, odRate: null, tpRate: null, note: 'call Monday', tags: ['fleet'] } as never;
+  it('matches a tag or a note word', () => {
+    expect(mq(s, 'fleet')).toBe(true);
+    expect(mq(s, 'monday x.pdf')).toBe(true);
+    expect(mq(s, 'other')).toBe(false);
+  });
+});
