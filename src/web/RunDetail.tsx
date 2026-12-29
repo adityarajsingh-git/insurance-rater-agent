@@ -248,7 +248,7 @@ function downloadJson(data: unknown, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function Verdict({ result }: { result: RateResult }) {
+export function Verdict({ result }: { result: RateResult }) {
   const total = totalBrokerage(result);
   return (
     <section className={`card verdict ${result.status}`} aria-labelledby="verdict-title">
@@ -338,7 +338,7 @@ function Confidence({ level, reason }: { level: 'high' | 'medium' | 'low'; reaso
   );
 }
 
-function Questions({ questions, busy, onAnswer }: { questions: ClarifyingQuestion[]; busy: boolean; onAnswer: Props['onAnswer'] }) {
+export function Questions({ questions, busy, onAnswer }: { questions: ClarifyingQuestion[]; busy: boolean; onAnswer: (o: FactOverrides) => void }) {
   const [values, setValues] = useState<Record<string, string>>({});
   const set = (fact: string, v: string) => setValues((cur) => ({ ...cur, [fact]: v }));
   const ready = Object.values(values).some((v) => v.trim());
@@ -392,7 +392,7 @@ function Questions({ questions, busy, onAnswer }: { questions: ClarifyingQuestio
   );
 }
 
-function Snapshot({ facts, onShowAll }: { facts: PolicyFacts; onShowAll: () => void }) {
+export function Snapshot({ facts, onShowAll }: { facts: PolicyFacts; onShowAll: () => void }) {
   const join = (...parts: unknown[]) => parts.filter((p) => p != null && p !== '').join(' · ') || null;
   const items: { label: string; value: string | null; facts: Fact<unknown>[] }[] = [
     { label: 'Business', value: facts.businessType.value && facts.businessType.value[0].toUpperCase() + facts.businessType.value.slice(1), facts: [facts.businessType] },
@@ -475,7 +475,7 @@ function Tabs<T extends string>({ tab, onTab, items }: { tab: T; onTab: (t: T) =
   );
 }
 
-function Trace({ result }: { result: RateResult }) {
+export function Trace({ result }: { result: RateResult }) {
   return (
     <ol className="timeline" role="tabpanel">
       {result.trace.map((s, i) => {

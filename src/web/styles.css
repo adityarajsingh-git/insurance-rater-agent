@@ -451,3 +451,10 @@ button.chip { cursor: pointer; }
   .portfolio-table tr { display: table-row; position: static; padding: 0; }
   .portfolio-table th, .portfolio-table td { display: table-cell; padding: 10px 8px; border-bottom: 1px solid var(--border); }
 }
+
+/* Rate lookup */
+.lookup-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px 16px; }
+.lookup-form .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.lookup-form .field > select, .lookup-form .field > .text-input { color: var(--text); font-size: 14px; }
+.lookup-form .wide { grid-column: 1 / -1; }
+.lookup-form .field.wide > select { max-width: 420px; }

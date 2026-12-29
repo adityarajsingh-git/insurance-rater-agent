@@ -1,4 +1,4 @@
-import { StrictMode, useCallback, useEffect, useRef, useState } from 'react';
+import { StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { InsurerId } from '../core/types';
 import type { RunRecord, RunSummary } from '../server/runs';
@@ -7,10 +7,13 @@ import { api, downloadPdf, extractPages, sha256Hex, uploadMissingChunks } from '
 import { Progress, type Job } from './Progress';
 import { BatchQueue, type QueueItem } from './BatchQueue';
 import { Portfolio } from './Portfolio';
+// Lazy: it pulls in every insurer grid, which the first screen does not need.
+const Lookup = lazy(() => import('./Lookup').then((m) => ({ default: m.Lookup })));
 import { RunDetail } from './RunDetail';
 import { Icon, toneOf } from './ui';
 import './styles.css';
 
+const LOOKUP = '/lookup'; // `#/lookup`, the PDF-free rate lookup
 const PORTFOLIO = '/portfolio'; // `#/portfolio`; run ids are plain base36, so it cannot collide with one
 const hashId = () => decodeURIComponent(location.hash.slice(1));
 const isPdf = (f: File) => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
@@ -52,7 +55,7 @@ function App() {
   useEffect(() => {
     setRun(null);
     setRunError(null);
-    if (!selectedId || selectedId === PORTFOLIO) return;
+    if (!selectedId || selectedId === PORTFOLIO || selectedId === LOOKUP) return;
     api.get(selectedId).then(
       (r) => selectedRef.current === r.id && setRun(r),
       (e: Error) => setRunError(e.message),
@@ -291,6 +294,9 @@ function App() {
         <a className={`button ghost portfolio-link${selectedId === PORTFOLIO ? ' active' : ''}`} href={`#${PORTFOLIO}`} aria-current={selectedId === PORTFOLIO ? 'page' : undefined}>
           <Icon name="grid" size={16} /> <span className="hide-sm">Portfolio</span>
         </a>
+        <a className={`button ghost portfolio-link${selectedId === LOOKUP ? ' active' : ''}`} href={`#${LOOKUP}`} aria-current={selectedId === LOOKUP ? 'page' : undefined}>
+          <Icon name="search" size={16} /> <span className="hide-sm">Rate lookup</span>
+        </a>
         <button className="primary" onClick={chooseFile} disabled={busy}>
           <Icon name="plus" size={16} /> <span className="hide-sm">New analysis</span>
         </button>
@@ -379,7 +385,8 @@ function App() {
           </div>
         )}
         {selectedId === PORTFOLIO && <Portfolio />}
-        {selectedId && selectedId !== PORTFOLIO && !run && !runError && <DetailSkeleton />}
+        {selectedId === LOOKUP && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><Lookup /></Suspense>}
+        {selectedId && selectedId !== PORTFOLIO && selectedId !== LOOKUP && !run && !runError && <DetailSkeleton />}
         {run && (
           <RunDetail
             key={run.id}

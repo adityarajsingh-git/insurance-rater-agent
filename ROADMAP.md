@@ -19,7 +19,8 @@
 - [ ] Offline OCR: bundle the tesseract worker and language data instead of loading from a CDN
 
 ## Insight
-- [ ] Grid explorer: browse each insurer's normalised grid, with a rate lookup form that needs no PDF
+- [x] Rate lookup screen (`#/lookup`): type the risk facts, get the cited verdict from the grid with no PDF, and answer the agent's questions in place
+- [ ] Grid explorer: browse each insurer's normalised grid cell by cell, linked from the cells a verdict cites
 - [ ] What-if panel on a run: change a fact and preview the rate without saving a revision
 - [ ] Compare two analyses side by side (rates, facts, trace differences)
 - [ ] Revision timeline on a run showing which answer changed the rate
