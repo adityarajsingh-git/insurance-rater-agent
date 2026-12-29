@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { analyse } from '../../src/core/agent';
 import type { PageText } from '../../src/core/types';
 import type { RunRecord } from '../../src/server/runs';
-import { csvCell, filterRows, mapLimit, toCsv, toRow, totals } from '../../src/web/portfolio-data';
+import { csvCell, describeFilter, statementGroups, filterRows, mapLimit, toCsv, toRow, totals } from '../../src/web/portfolio-data';
 
 const SAMPLES = ['pvt-car-satp-go-digit', 'pvt-car-comprehensive-reliance', 'pvt-car-comprehensive-hdfc-ergo', 'pvt-car-satp-tata-aig'];
 
@@ -81,5 +81,31 @@ describe('byPolicyType', () => {
     const t = byPolicyType([row('package', 10, 100, 100), row('package', null, 500, 500), row('satp', 5, null, 50)]);
     expect(t[0]).toEqual({ policyType: 'package', policies: 2, brokerage: 10, effectiveRate: 5 });
     expect(t[1]).toEqual({ policyType: 'satp', policies: 1, brokerage: 5, effectiveRate: 10 });
+  });
+});
+
+describe('date, policy type filters and statement', () => {
+  const base = { insurer: 'all', status: 'all' } as const;
+  it('filters by an inclusive analysed-on day range', () => {
+    expect(filterRows(rows, { ...base, from: '2026-03-02', to: '2026-03-03' }).map((r) => r.id)).toEqual(['id1', 'id2']);
+    expect(filterRows(rows, { ...base, from: '2026-03-05' })).toHaveLength(0);
+    expect(filterRows(rows, { ...base, from: '', to: '' })).toHaveLength(4);
+  });
+  it('filters by policy type', () => {
+    const satp = filterRows(rows, { ...base, policyType: rows[0].policyType! });
+    expect(satp.length).toBeGreaterThan(0);
+    expect(satp.every((r) => r.policyType === rows[0].policyType)).toBe(true);
+    expect(filterRows(rows, { ...base, policyType: 'all' })).toHaveLength(4);
+  });
+  it('groups the statement per insurer with settled subtotals and counts unsettled', () => {
+    const g = statementGroups(rows);
+    expect(g).toHaveLength(4);
+    expect(g[0]).toMatchObject({ insurer: 'godigit', brokerage: 1007.72, unsettled: 0 });
+    expect(g.find((x) => x.insurer === 'hdfc-ergo')).toMatchObject({ brokerage: 0, unsettled: 1 });
+    expect(g.reduce((n, x) => n + x.brokerage, 0)).toBeCloseTo(2651.19, 2);
+  });
+  it('describes the active filters', () => {
+    expect(describeFilter(base)).toBe('');
+    expect(describeFilter({ ...base, insurer: 'godigit', from: '2026-03-01' })).toContain('from 2026-03-01');
   });
 });

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { InsurerId } from '../core/types';
 import { INSURERS, fmtDay, fmtRate, fmtRupees, insurerName, policyTypeLabel } from './format';
 import { api } from './lib';
-import { byPolicyType, filterRows, mapLimit, toCsv, toRow, totals, type PortfolioFilter, type PortfolioRow } from './portfolio-data';
+import { byPolicyType, describeFilter, filterRows, statementGroups, mapLimit, toCsv, toRow, totals, type PortfolioFilter, type PortfolioRow } from './portfolio-data';
 import { compareHashFor, MAX_MATRIX } from './run-compare';
 import { Badge, Icon } from './ui';
 
@@ -20,6 +20,7 @@ export function Portfolio() {
   const [load, setLoad] = useState<Load>({ state: 'loading', done: 0, total: 0 });
   const [filter, setFilter] = useState<PortfolioFilter>({ insurer: 'all', status: 'all' });
   const [attempt, setAttempt] = useState(0);
+  const [view, setView] = useState<'table' | 'statement'>('table');
   const [picked, setPicked] = useState<string[]>([]); // up to MAX_MATRIX run ids to compare
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < MAX_MATRIX ? [...p, id] : p));
 
@@ -47,7 +48,10 @@ export function Portfolio() {
   const shown = useMemo(() => filterRows(rows, filter), [rows, filter]);
   const sum = useMemo(() => totals(shown), [shown]);
   const types = useMemo(() => byPolicyType(shown), [shown]);
-  const filtered = filter.insurer !== 'all' || filter.status !== 'all';
+  const filtered = !!describeFilter(filter);
+  const groups = useMemo(() => statementGroups(shown), [shown]);
+  const clear = () => setFilter({ insurer: 'all', status: 'all' });
+  const policyTypes = useMemo(() => [...new Set(rows.flatMap((r) => (r.policyType ? [r.policyType] : [])))], [rows]);
 
   return (
     <article className="detail portfolio">
@@ -62,6 +66,9 @@ export function Portfolio() {
         <div className="run-actions">
           <button className="ghost" onClick={() => downloadCsv(shown)} disabled={!shown.length} title="Download the rows below as a CSV file">
             <Icon name="download" /> <span className="hide-sm">Export CSV</span>
+          </button>
+          <button className="ghost" onClick={() => { setView('statement'); setTimeout(() => window.print(), 50); }} disabled={!shown.length} title="Print a brokerage statement grouped by insurer">
+            <Icon name="print" /> <span className="hide-sm">Print statement</span>
           </button>
         </div>
       </header>
@@ -170,6 +177,21 @@ export function Portfolio() {
                   <option value="other">Unsupported or incomplete</option>
                 </select>
               </label>
+              <label className="select-wrap">
+                <span className="visually-hidden">Policy type</span>
+                <select value={filter.policyType ?? 'all'} onChange={(e) => setFilter({ ...filter, policyType: e.target.value })}>
+                  <option value="all">All policy types</option>
+                  {policyTypes.map((t) => <option key={t} value={t}>{policyTypeLabel(t as never, 'long')}</option>)}
+                </select>
+              </label>
+              <label className="date-wrap">
+                <span className="muted">From</span>
+                <input type="date" value={filter.from ?? ''} max={filter.to || undefined} onChange={(e) => setFilter({ ...filter, from: e.target.value })} />
+              </label>
+              <label className="date-wrap">
+                <span className="muted">To</span>
+                <input type="date" value={filter.to ?? ''} min={filter.from || undefined} onChange={(e) => setFilter({ ...filter, to: e.target.value })} />
+              </label>
               <a
                 className={`button ghost${picked.length >= 2 ? '' : ' disabled'}`}
                 href={picked.length >= 2 ? compareHashFor(picked) : undefined}
@@ -180,10 +202,41 @@ export function Portfolio() {
               </a>
               <button className="link" onClick={() => setPicked(shown.slice(0, MAX_MATRIX).map((r) => r.id))} disabled={shown.length < 2} title={`Select the first ${MAX_MATRIX} policies shown`}>Select shown</button>
               {picked.length > 0 && <button className="link" onClick={() => setPicked([])}>Clear selection</button>}
-              {filtered && <button className="link" onClick={() => setFilter({ insurer: 'all', status: 'all' })}>Clear filters</button>}
+              {filtered && <button className="link" onClick={clear}>Clear filters</button>}
+            </div>
+            <div className="view-toggle" role="group" aria-label="Table layout">
+              <button className={view === 'table' ? 'chip active' : 'chip'} aria-pressed={view === 'table'} onClick={() => setView('table')}>All policies</button>
+              <button className={view === 'statement' ? 'chip active' : 'chip'} aria-pressed={view === 'statement'} onClick={() => setView('statement')}>Statement by insurer</button>
             </div>
             {shown.length === 0 ? (
               <p className="muted">No policies match these filters.</p>
+            ) : view === 'statement' ? (
+              <div className="statement">
+                <h2 className="statement-title">Brokerage statement{describeFilter(filter) && ` · ${describeFilter(filter)}`}</h2>
+                {groups.map((g) => (
+                  <div key={g.insurer ?? 'unknown'} className="statement-group">
+                    <h3>{insurerName(g.insurer) ?? 'Not identified'}</h3>
+                    <div className="table-scroll">
+                      <table className="facts portfolio-table">
+                        <thead><tr><th>Policy</th><th>Analysed</th><th className="num">OD</th><th className="num">TP</th><th className="num">Brokerage</th></tr></thead>
+                        <tbody>
+                          {g.rows.map((r) => (
+                            <tr key={r.id}>
+                              <th><a href={`#${encodeURIComponent(r.id)}`}>{r.fileName}</a><span className="muted block">{policyTypeLabel(r.policyType as never)}</span></th>
+                              <td>{fmtDay(r.createdAt)}</td>
+                              <td className="num">{fmtRate(r.odRate)}</td>
+                              <td className="num">{fmtRate(r.tpRate)}</td>
+                              <td className="num">{r.brokerage == null ? <span className="muted">not settled</span> : fmtRupees(r.brokerage)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot><tr><th colSpan={4}>Subtotal{g.unsettled ? ` (${g.unsettled} not settled)` : ''}</th><td className="num"><strong>{fmtRupees(g.brokerage)}</strong></td></tr></tfoot>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+                <p className="statement-total"><span>Total expected brokerage</span> <strong>{fmtRupees(sum.brokerage)}</strong></p>
+              </div>
             ) : (
               <div className="table-scroll">
                 <table className="facts portfolio-table">

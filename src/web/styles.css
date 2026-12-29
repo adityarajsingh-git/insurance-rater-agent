@@ -401,7 +401,15 @@ button.chip { cursor: pointer; }
   .pdf { height: 70vh; }
 }
 /* Report: the verdict, questions, snapshot, trace and facts on paper; app chrome and controls left out. */
+.view-toggle { display: flex; gap: 6px; margin-bottom: 10px; }
+.date-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.statement-title { font-size: 16px; margin: 4px 0 12px; }
+.statement-group { margin-bottom: 16px; }
+.statement-group h3 { font-size: 14px; margin: 0 0 4px; }
+.statement tfoot th, .statement tfoot td { border-top: 2px solid var(--border); }
+.statement-total { display: flex; justify-content: space-between; font-size: 15px; padding-top: 8px; border-top: 2px solid var(--border); }
 @media print {
+  .view-toggle { display: none !important; }
   @page { margin: 14mm; }
   :root { background: #fff; font-size: 11px; }
   .app { display: block; height: auto; }
@@ -516,3 +524,4 @@ kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: ce
 .whatif-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .whatif-form .field.changed select, .whatif-form .field.changed input { border-color: var(--accent); background: var(--accent-weak); }
 .whatif-actions { display: flex; gap: 8px; margin-top: 12px; }
+.chip[aria-pressed='true'] { background: var(--accent-soft, var(--sunken)); border-color: var(--accent-line); color: var(--accent); }

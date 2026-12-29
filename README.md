@@ -45,7 +45,7 @@ The grids aren't read at request time. `scripts/grids/<insurer>.ts` turns each w
 ### Screens
 
 - **History and run** (`#<id>`): the verdict first, then facts, trace, revisions, a what-if tab and the PDF.
-- **Portfolio** (`#/portfolio`): expected brokerage by insurer and by policy type (with the effective rate on premium), filters, CSV export, and two rows can be ticked to compare.
+- **Portfolio** (`#/portfolio`): expected brokerage by insurer and by policy type (with the effective rate on premium), filters (insurer, status, policy type, date range), CSV export, a printable statement grouped by insurer with subtotals, and up to six rows can be ticked to compare (two side by side, three or more as columns).
 - **Compare** (`#/compare?a=<id>&b=<id>`): two analyses side by side, showing only the facts that differ, the rates and brokerage, and which cited grid cells both verdicts share. Exports to CSV and prints.
 - **Rate lookup** (`#/lookup`) and **Grids** (`#/grids`): rate a risk without a PDF, and browse each insurer's grid.
 - Keyboard: `?` lists every shortcut (`g c` opens Compare).

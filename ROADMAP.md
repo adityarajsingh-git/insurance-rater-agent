@@ -13,6 +13,8 @@
 - [x] User can export the portfolio as a CSV file (one row per policy: insurer, type, OD/TP rate, base, brokerage, status)
 - [x] Portfolio can be filtered by insurer and status, and flags policies that still need an answer
 
+- [x] Portfolio filters by policy type and analysed-on date range, and prints a brokerage statement grouped by insurer with subtotals
+
 ## Reliability
 - [x] When a policy in a batch fails, it can be retried individually without re-uploading
 - [x] Failed or interrupted runs show a clear "Resume all" action in history (failed and awaiting-text runs; cut-short uploads still need the file chosen again)

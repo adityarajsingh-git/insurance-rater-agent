@@ -107,6 +107,43 @@ export function byPolicyType(rows: PortfolioRow[]): TypeTotal[] {
 export interface PortfolioFilter {
   insurer: InsurerId | 'all';
   status: 'all' | 'resolved' | 'needs_answer' | 'other';
+  /** Analysed-on day range, inclusive, as YYYY-MM-DD; empty or absent means open-ended. */
+  from?: string;
+  to?: string;
+  policyType?: string | 'all';
+}
+
+/** The filter as a short sentence for a printed statement header; empty when nothing is filtered. */
+export function describeFilter(f: PortfolioFilter): string {
+  const parts = [
+    f.insurer !== 'all' && insurerName(f.insurer),
+    f.policyType && f.policyType !== 'all' && policyTypeLabel(f.policyType as never, 'long'),
+    f.status !== 'all' && { resolved: 'resolved only', needs_answer: 'needing an answer', other: 'unsupported or incomplete' }[f.status],
+    f.from && `from ${f.from}`,
+    f.to && `to ${f.to}`,
+  ].filter(Boolean);
+  return parts.join(' · ');
+}
+
+export interface StatementGroup {
+  insurer: InsurerId | null;
+  rows: PortfolioRow[];
+  brokerage: number;
+  unsettled: number;
+}
+
+/** Rows grouped per insurer (largest brokerage first), each group oldest policy first, with settled subtotals. */
+export function statementGroups(rows: PortfolioRow[]): StatementGroup[] {
+  const by = new Map<InsurerId | null, PortfolioRow[]>();
+  for (const r of rows) by.set(r.insurer, [...(by.get(r.insurer) ?? []), r]);
+  return [...by.entries()]
+    .map(([insurer, rs]) => ({
+      insurer,
+      rows: [...rs].sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
+      brokerage: paise(rs.reduce((n, r) => n + (r.brokerage ?? 0), 0)),
+      unsettled: rs.filter((r) => r.brokerage == null).length,
+    }))
+    .sort((a, b) => b.brokerage - a.brokerage || b.rows.length - a.rows.length);
 }
 
 export function filterRows(rows: PortfolioRow[], f: PortfolioFilter): PortfolioRow[] {
@@ -116,7 +153,10 @@ export function filterRows(rows: PortfolioRow[], f: PortfolioFilter): PortfolioR
       (f.status === 'all' ||
         (f.status === 'resolved' && r.status === 'resolved') ||
         (f.status === 'needs_answer' && r.needsAnswer) ||
-        (f.status === 'other' && r.status !== 'resolved' && !r.needsAnswer)),
+        (f.status === 'other' && r.status !== 'resolved' && !r.needsAnswer)) &&
+      (!f.policyType || f.policyType === 'all' || r.policyType === f.policyType) &&
+      (!f.from || r.createdAt.slice(0, 10) >= f.from) &&
+      (!f.to || r.createdAt.slice(0, 10) <= f.to),
   );
 }
 
