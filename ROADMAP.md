@@ -20,7 +20,8 @@
 
 ## Insight
 - [x] Rate lookup screen (`#/lookup`): type the risk facts, get the cited verdict from the grid with no PDF, and answer the agent's questions in place
-- [ ] Grid explorer: browse each insurer's normalised grid cell by cell, linked from the cells a verdict cites
+- [x] Grid explorer (`#/grids`): browse and search each insurer's normalised grid tables
+- [ ] Link each cell a verdict cites to its row in the Grid explorer, highlighted
 - [ ] What-if panel on a run: change a fact and preview the rate without saving a revision
 - [x] Compare two revisions of a run side by side (rates, facts, trace differences); comparing two different runs is still open
 - [x] Revision timeline on a run showing which answer changed the rate (Revisions tab)

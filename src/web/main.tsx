@@ -8,11 +8,13 @@ import { Progress, type Job } from './Progress';
 import { BatchQueue, type QueueItem } from './BatchQueue';
 import { Portfolio } from './Portfolio';
 // Lazy: it pulls in every insurer grid, which the first screen does not need.
+const GridExplorer = lazy(() => import('./GridExplorer').then((m) => ({ default: m.GridExplorer })));
 const Lookup = lazy(() => import('./Lookup').then((m) => ({ default: m.Lookup })));
 import { RunDetail } from './RunDetail';
 import { Icon, toneOf } from './ui';
 import './styles.css';
 
+const GRIDS = '/grids'; // `#/grids`, the grid explorer
 const LOOKUP = '/lookup'; // `#/lookup`, the PDF-free rate lookup
 const PORTFOLIO = '/portfolio'; // `#/portfolio`; run ids are plain base36, so it cannot collide with one
 const hashId = () => decodeURIComponent(location.hash.slice(1));
@@ -55,7 +57,7 @@ function App() {
   useEffect(() => {
     setRun(null);
     setRunError(null);
-    if (!selectedId || selectedId === PORTFOLIO || selectedId === LOOKUP) return;
+    if (!selectedId || selectedId === PORTFOLIO || selectedId === LOOKUP || selectedId === GRIDS) return;
     api.get(selectedId).then(
       (r) => selectedRef.current === r.id && setRun(r),
       (e: Error) => setRunError(e.message),
@@ -355,6 +357,9 @@ function App() {
         <a className={`button ghost portfolio-link${selectedId === LOOKUP ? ' active' : ''}`} href={`#${LOOKUP}`} aria-current={selectedId === LOOKUP ? 'page' : undefined}>
           <Icon name="search" size={16} /> <span className="hide-sm">Rate lookup</span>
         </a>
+        <a className={`button ghost portfolio-link${selectedId === GRIDS ? ' active' : ''}`} href={`#${GRIDS}`} aria-current={selectedId === GRIDS ? 'page' : undefined}>
+          <Icon name="file" size={16} /> <span className="hide-sm">Grids</span>
+        </a>
         <button className="primary" onClick={chooseFile} disabled={busy}>
           <Icon name="plus" size={16} /> <span className="hide-sm">New analysis</span>
         </button>
@@ -451,7 +456,8 @@ function App() {
         )}
         {selectedId === PORTFOLIO && <Portfolio />}
         {selectedId === LOOKUP && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><Lookup /></Suspense>}
-        {selectedId && selectedId !== PORTFOLIO && selectedId !== LOOKUP && !run && !runError && <DetailSkeleton />}
+        {selectedId === GRIDS && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><GridExplorer /></Suspense>}
+        {selectedId && selectedId !== PORTFOLIO && selectedId !== LOOKUP && selectedId !== GRIDS && !run && !runError && <DetailSkeleton />}
         {run && (
           <RunDetail
             key={run.id}
