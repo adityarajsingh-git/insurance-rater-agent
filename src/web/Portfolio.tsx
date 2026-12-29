@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { InsurerId } from '../core/types';
 import { INSURERS, fmtDay, fmtRate, fmtRupees, insurerName, policyTypeLabel } from './format';
 import { api } from './lib';
-import { byPolicyType, describeFilter, filterRows, statementGroups, mapLimit, toCsv, toRow, totals, type PortfolioFilter, type PortfolioRow } from './portfolio-data';
+import { allTags, byPolicyType, describeFilter, filterRows, statementGroups, mapLimit, toCsv, toRow, totals, type PortfolioFilter, type PortfolioRow } from './portfolio-data';
 import { compareHashFor, MAX_MATRIX } from './run-compare';
 import { Badge, Icon } from './ui';
 
@@ -50,7 +50,8 @@ export function Portfolio() {
   const types = useMemo(() => byPolicyType(shown), [shown]);
   const filtered = !!describeFilter(filter);
   const groups = useMemo(() => statementGroups(shown), [shown]);
-  const clear = () => setFilter({ insurer: 'all', status: 'all' });
+  const tags = useMemo(() => allTags(rows), [rows]);
+const clear = () => setFilter({ insurer: 'all', status: 'all' });
   const policyTypes = useMemo(() => [...new Set(rows.flatMap((r) => (r.policyType ? [r.policyType] : [])))], [rows]);
 
   return (
@@ -184,6 +185,15 @@ export function Portfolio() {
                   {policyTypes.map((t) => <option key={t} value={t}>{policyTypeLabel(t as never, 'long')}</option>)}
                 </select>
               </label>
+              {tags.length > 0 && (
+                <label className="select-wrap">
+                  <span className="visually-hidden">Tag</span>
+                  <select value={filter.tag ?? ''} onChange={(e) => setFilter({ ...filter, tag: e.target.value })}>
+                    <option value="">All tags</option>
+                    {tags.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </label>
+              )}
               <label className="date-wrap">
                 <span className="muted">From</span>
                 <input type="date" value={filter.from ?? ''} max={filter.to || undefined} onChange={(e) => setFilter({ ...filter, from: e.target.value })} />
@@ -250,6 +260,7 @@ export function Portfolio() {
                           <input type="checkbox" checked={picked.includes(r.id)} onChange={() => toggle(r.id)} aria-label={`Select ${r.fileName} to compare`} />{' '}
                           <a href={`#${encodeURIComponent(r.id)}`} title={r.fileName}>{r.fileName}</a>
                           <span className="muted block">{[policyTypeLabel(r.policyType as never), fmtDay(r.createdAt)].filter(Boolean).join(' · ')}</span>
+                          {r.tags.length > 0 && <span className="h-tags">{r.tags.map((t) => <span key={t} className="tag">{t}</span>)}</span>}
                         </th>
                         <td>{insurerName(r.insurer) ?? '—'}</td>
                         <td><Badge value={r.status} /></td>

@@ -115,6 +115,8 @@ export interface PortfolioFilter {
   from?: string;
   to?: string;
   policyType?: string | 'all';
+  /** Only policies carrying this tag; empty or absent means any. */
+  tag?: string;
 }
 
 /** The filter as a short sentence for a printed statement header; empty when nothing is filtered. */
@@ -123,6 +125,7 @@ export function describeFilter(f: PortfolioFilter): string {
     f.insurer !== 'all' && insurerName(f.insurer),
     f.policyType && f.policyType !== 'all' && policyTypeLabel(f.policyType as never, 'long'),
     f.status !== 'all' && { resolved: 'resolved only', needs_answer: 'needing an answer', other: 'unsupported or incomplete' }[f.status],
+    f.tag && `tagged “${f.tag}”`,
     f.from && `from ${f.from}`,
     f.to && `to ${f.to}`,
   ].filter(Boolean);
@@ -159,6 +162,7 @@ export function filterRows(rows: PortfolioRow[], f: PortfolioFilter): PortfolioR
         (f.status === 'needs_answer' && r.needsAnswer) ||
         (f.status === 'other' && r.status !== 'resolved' && !r.needsAnswer)) &&
       (!f.policyType || f.policyType === 'all' || r.policyType === f.policyType) &&
+      (!f.tag || r.tags.includes(f.tag)) &&
       (!f.from || r.createdAt.slice(0, 10) >= f.from) &&
       (!f.to || r.createdAt.slice(0, 10) <= f.to),
   );
@@ -198,3 +202,6 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
   );
   return out;
 }
+
+/** Every tag in use across the rows, alphabetical, for the filter menu. */
+export const allTags = (rows: PortfolioRow[]): string[] => [...new Set(rows.flatMap((r) => r.tags))].sort();

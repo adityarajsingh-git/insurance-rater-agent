@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { analyse } from '../../src/core/agent';
 import type { PageText } from '../../src/core/types';
 import type { RunRecord } from '../../src/server/runs';
-import { csvCell, describeFilter, statementGroups, filterRows, mapLimit, toCsv, toRow, totals } from '../../src/web/portfolio-data';
+import { allTags, csvCell, describeFilter, statementGroups, filterRows, mapLimit, toCsv, toRow, totals } from '../../src/web/portfolio-data';
 
 const SAMPLES = ['pvt-car-satp-go-digit', 'pvt-car-comprehensive-reliance', 'pvt-car-comprehensive-hdfc-ergo', 'pvt-car-satp-tata-aig'];
 
@@ -115,5 +115,17 @@ describe('notes in the csv', () => {
   it('adds tags and the note, and neutralises a formula in the note', () => {
     const r = toRow({ ...run(SAMPLES[0], 0), tags: ['fleet', 'renewal call'], note: '=1+1, check' });
     expect(toCsv([r]).split('\r\n')[1].endsWith(`,fleet; renewal call,"'=1+1, check"`)).toBe(true);
+  });
+});
+
+describe('tag filter', () => {
+  it('keeps only tagged rows, lists tags once, and shows in the filter sentence', () => {
+    const tagged = [toRow({ ...run(SAMPLES[0], 0), tags: ['fleet'] }), toRow({ ...run(SAMPLES[1], 1), tags: ['fleet', 'vip'] }), toRow(run(SAMPLES[2], 2))];
+    const f = { insurer: 'all', status: 'all', tag: 'vip' } as const;
+    expect(filterRows(tagged, f)).toHaveLength(1);
+    expect(filterRows(tagged, { ...f, tag: 'fleet' })).toHaveLength(2);
+    expect(filterRows(tagged, { ...f, tag: '' })).toHaveLength(3);
+    expect(allTags(tagged)).toEqual(['fleet', 'vip']);
+    expect(describeFilter(f)).toContain('vip');
   });
 });
