@@ -2,7 +2,7 @@ import { StrictMode, Suspense, lazy, useCallback, useEffect, useRef, useState } 
 import { createRoot } from 'react-dom/client';
 import type { InsurerId } from '../core/types';
 import type { RunRecord, RunSummary } from '../server/runs';
-import { INSURERS, fmtRate, insurerName, matchesQuery, policyTypeLabel, relTime } from './format';
+import { INSURERS, fmtRate, insurerName, matchesQuery, policyTypeLabel, relTime, stuckRuns } from './format';
 import { api, downloadPdf, extractPages, sha256Hex, uploadMissingChunks } from './lib';
 import { Progress, type Job } from './Progress';
 import { BatchQueue, type QueueItem } from './BatchQueue';
@@ -160,6 +160,61 @@ function App() {
     refreshList();
   }
 
+  /** Brings one stuck run to an analysis from what the server already holds (a failed run re-analyses its saved text). */
+  async function recoverOne(id: string): Promise<RunRecord> {
+    let r = await api.get(id);
+    const local = localPdfs.current.get(id);
+    if (r.status === 'uploading') {
+      if (!local) throw new Error('The upload never finished. Open the run and choose the same file to continue.');
+      r = await uploadMissingChunks(r, local, (done, total) =>
+        setJob({ runId: id, fileName: r.fileName, step: 'upload', label: `Uploading chunk ${done} of ${total}`, progress: done / total }),
+      );
+    }
+    if (r.status === 'failed' && r.pages.length > 0) {
+      setJob({ runId: id, fileName: r.fileName, step: 'analyse', label: 'Re-analysing…' });
+      return api.answers(id, {});
+    }
+    if (r.status === 'analysed') return r;
+    const pdf = local ?? (await downloadPdf(r, (d, t) => setJob({ runId: id, fileName: r.fileName, step: 'read', label: `Fetching stored chunk ${d} of ${t}`, progress: d / t })));
+    localPdfs.current.set(id, pdf);
+    return extractAndAnalyse(r, pdf);
+  }
+
+  /** Runs `ids` through recoverOne one after another, reporting each in the queue card. */
+  async function recoverRuns(keys: number[], items: QueueItem[]) {
+    const patch = (key: number, p: Partial<QueueItem>) => setQueue((q) => q?.map((it) => (it.key === key ? { ...it, ...p } : it)) ?? null);
+    for (const key of keys) {
+      const it = items.find((i) => i.key === key)!;
+      patch(key, { state: 'working', error: undefined });
+      try {
+        const r = await recoverOne(it.runId!);
+        show(r);
+        patch(key, { state: 'done', result: r.analyses.at(-1)?.result.status ?? null });
+      } catch (e) {
+        patch(key, { state: 'failed', error: (e as Error).message });
+      }
+    }
+    setJob(null);
+    refreshList();
+  }
+
+  /** History banner action: re-run every failed or interrupted run from the stored PDF or text. */
+  function resumeAll(stuck: RunSummary[]) {
+    if (busyRef.current || !stuck.length) return;
+    busyRef.current = true;
+    setJobError(null);
+    location.hash = ''; // the queue card lives on the start screen
+    const items: QueueItem[] = stuck.map((s, i) => ({ key: i, fileName: s.fileName, runId: s.id, state: 'waiting' }));
+    setQueue(items);
+    void recoverRuns(items.map((i) => i.key), items);
+  }
+
+  function retryQueued(key: number) {
+    if (busyRef.current || !queue) return;
+    busyRef.current = true;
+    void recoverRuns([key], queue);
+  }
+
   /** One file opens its run; several go through the batch queue. */
   const uploadFiles = (files: File[]) => {
     if (busyRef.current || !files.length) return;
@@ -261,6 +316,9 @@ function App() {
   });
 
   const chooseFile = () => fileInput.current?.click();
+  // Uploads cut short need the original file, so only failed and awaiting-text runs can be resumed in bulk.
+  const stuck = stuckRuns(runs);
+  const queueActive = queue?.some((i) => i.state === 'waiting' || i.state === 'working') ?? false;
   const visible = runs?.filter((s) => matchesQuery(s, query)) ?? null;
   const jobElsewhere = job && job.runId && job.runId !== selectedId ? job : null;
 
@@ -323,6 +381,13 @@ function App() {
             </span>
           </button>
         )}
+        {stuck.length > 0 && !busy && !queueActive && (
+          <div className="alert warn small stuck">
+            <Icon name="warn" />
+            <span>{stuck.length} {stuck.length === 1 ? 'analysis is' : 'analyses are'} failed or unfinished.</span>
+            <button onClick={() => resumeAll(stuck)}>Resume all</button>
+          </div>
+        )}
         {listError && <div className="alert error small">Could not load history: {listError}</div>}
         {runs === null && !listError && <HistorySkeleton />}
         {runs?.length === 0 && <p className="sidebar-empty">No analyses yet. Your uploads will appear here.</p>}
@@ -373,7 +438,7 @@ function App() {
             <button className="link" onClick={() => setJobError(null)}>Dismiss</button>
           </div>
         )}
-        {!selectedId && queue && <BatchQueue items={queue} job={job} onOpen={select} onDismiss={() => setQueue(null)} />}
+        {!selectedId && queue && <BatchQueue items={queue} job={job} onOpen={select} onDismiss={() => setQueue(null)} onRetry={retryQueued} />}
         {!selectedId && (
           job && !job.runId && !queue ? <Progress job={job} /> : <Home busy={busy} onChoose={chooseFile} onSample={trySample} />
         )}

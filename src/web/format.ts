@@ -165,3 +165,7 @@ export function toInputValue(v: unknown, input: FactInput): string {
   if (input.kind === 'date') return String(v).slice(0, 10);
   return String(v);
 }
+
+/** Runs "Resume all" can bring back from what the server holds. Uploads cut short are left out: they need the original file. */
+export const stuckRuns = (runs: RunSummary[] | null): RunSummary[] =>
+  runs?.filter((s) => s.status === 'failed' || s.status === 'awaiting_text') ?? [];

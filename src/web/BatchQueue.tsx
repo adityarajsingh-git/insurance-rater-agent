@@ -12,7 +12,7 @@ export type QueueItem = {
 };
 
 /** Progress of a multi-file upload: one row per file, a link to each finished analysis. */
-export function BatchQueue({ items, job, onOpen, onDismiss }: { items: QueueItem[]; job: Job | null; onOpen: (id: string) => void; onDismiss: () => void }) {
+export function BatchQueue({ items, job, onOpen, onDismiss, onRetry }: { items: QueueItem[]; job: Job | null; onOpen: (id: string) => void; onDismiss: () => void; onRetry: (key: number) => void }) {
   const finished = items.filter((i) => i.state === 'done' || i.state === 'failed').length;
   const allDone = finished === items.length;
   const failed = items.filter((i) => i.state === 'failed').length;
@@ -24,7 +24,7 @@ export function BatchQueue({ items, job, onOpen, onDismiss }: { items: QueueItem
           <p className="muted">
             {allDone
               ? failed
-                ? `${failed} file${failed > 1 ? 's' : ''} failed. The others are saved in History.`
+                ? `${failed} file${failed > 1 ? 's' : ''} failed. Retry them here; nothing is uploaded again. The others are saved in History.`
                 : 'Every analysis is saved in History.'
               : 'Files are processed one after another. You can keep this tab open while it works.'}
           </p>
@@ -56,6 +56,9 @@ export function BatchQueue({ items, job, onOpen, onDismiss }: { items: QueueItem
               )}
             </div>
             {it.state === 'done' && it.result && <Badge value={it.result} />}
+            {it.state === 'failed' && it.runId && (
+              <button disabled={job !== null} onClick={() => onRetry(it.key)} title="Try this file again without uploading it a second time">Retry</button>
+            )}
             {it.runId && (it.state === 'done' || it.state === 'failed') && (
               <button className="link" onClick={() => onOpen(it.runId!)}>Open</button>
             )}

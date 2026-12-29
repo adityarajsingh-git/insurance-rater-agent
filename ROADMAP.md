@@ -14,8 +14,8 @@
 - [x] Portfolio can be filtered by insurer and status, and flags policies that still need an answer
 
 ## Reliability
-- [ ] When a policy in a batch fails, it can be retried individually without re-uploading
-- [ ] Failed or interrupted runs show a clear "Resume all" action in history
+- [x] When a policy in a batch fails, it can be retried individually without re-uploading
+- [x] Failed or interrupted runs show a clear "Resume all" action in history (failed and awaiting-text runs; cut-short uploads still need the file chosen again)
 - [ ] Offline OCR: bundle the tesseract worker and language data instead of loading from a CDN
 
 ## Insight

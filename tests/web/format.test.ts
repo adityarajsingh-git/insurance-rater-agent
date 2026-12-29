@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RateComponent } from '../../src/core/types';
 import type { RunSummary } from '../../src/server/runs';
 import {
-  FACT_INPUTS, INSURERS, matchesQuery, policyTypeLabel, rateDisplay, relTime, toInputValue, totalBrokerage, verdictHeadline,
+  FACT_INPUTS, INSURERS, matchesQuery, policyTypeLabel, rateDisplay, relTime, stuckRuns, toInputValue, totalBrokerage, verdictHeadline,
 } from '../../src/web/format';
 import { existsSync } from 'node:fs';
 
@@ -63,6 +63,17 @@ describe('matchesQuery', () => {
     expect(matchesQuery(s, 'SATP resolved')).toBe(true);
     expect(matchesQuery(s, 'hdfc')).toBe(false);
     expect(matchesQuery(s, 'digit ambiguous')).toBe(false);
+  });
+});
+
+describe('stuckRuns', () => {
+  const mk = (id: string, status: RunSummary['status']): RunSummary => ({
+    id, createdAt: '2026-11-25T00:00:00Z', fileName: `${id}.pdf`, status, insurer: null, policyType: null, resultStatus: null, odRate: null, tpRate: null,
+  });
+  it('keeps failed and awaiting-text runs, not finished runs or cut-short uploads', () => {
+    const runs = [mk('a', 'analysed'), mk('b', 'failed'), mk('c', 'uploading'), mk('d', 'awaiting_text')];
+    expect(stuckRuns(runs).map((r) => r.id)).toEqual(['b', 'd']);
+    expect(stuckRuns(null)).toEqual([]);
   });
 });
 
