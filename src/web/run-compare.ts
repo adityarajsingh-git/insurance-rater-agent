@@ -113,6 +113,8 @@ export interface MatrixColumn {
   od: string;
   tp: string;
   brokerage: number | null;
+  /** Distinct grid cells the OD and TP verdicts cite, and how many of them no other column cites. */
+  cells: { cited: number; unique: number };
 }
 
 export interface RunMatrix {
@@ -131,8 +133,14 @@ export function compareMany(runs: RunRecord[]): RunMatrix {
   const facts = keys
     .map((key) => ({ key, values: rows.map((m) => m.get(key) ?? null) }))
     .filter((f) => f.values.some((v) => !sameValue(v, f.values[0])));
+  const keysOf = (a: (typeof done)[number]['a']) => new Set([...a.result.od.citations, ...a.result.tp.citations].map(citationKey));
+  const sets = done.map(({ a }) => keysOf(a));
   return {
-    columns: done.map(({ r, a }) => ({
+    columns: done.map(({ r, a }, i) => ({
+      cells: {
+        cited: sets[i].size,
+        unique: [...sets[i]].filter((k) => sets.every((o, j) => j === i || !o.has(k))).length,
+      },
       id: r.id,
       fileName: r.fileName,
       insurer: a.result.insurer,
@@ -162,6 +170,8 @@ export function matrixToCsv(m: RunMatrix): string {
     ['OD rate', ...m.columns.map((c) => c.od)],
     ['TP rate', ...m.columns.map((c) => c.tp)],
     ['Total brokerage', ...m.columns.map((c) => money(c.brokerage))],
+    ['Grid cells cited', ...m.columns.map((c) => c.cells.cited)],
+    ['Cells no other policy cites', ...m.columns.map((c) => c.cells.unique)],
     ...m.facts.map((f) => [FACT_LABELS[f.key], ...f.values.map((v) => fmtValue(v, f.key))]),
   ];
   return rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n';

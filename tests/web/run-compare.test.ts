@@ -66,6 +66,14 @@ describe('compareMany', () => {
     expect(m.facts.map((f) => f.key)).toContain('gwpSlab');
     expect(m.sameFacts).toBeGreaterThanOrEqual(0);
   });
+  it('counts cited cells and those only one column cites', async () => {
+    const { compareMany } = await import('../../src/web/run-compare');
+    const same = compareMany([run('a', hdfc), run('b', hdfc)]);
+    expect(same.columns[0].cells.cited).toBeGreaterThan(0);
+    expect(same.columns.map((c) => c.cells.unique)).toEqual([0, 0]);
+    const diff = compareMany([run('a', hdfc), run('b', other), run('c', reliance)]);
+    expect(diff.columns[2].cells.unique).toBe(diff.columns[2].cells.cited);
+  });
   it('shows no brokerage for an unresolved policy and exports a CSV with one column each', async () => {
     const { compareMany, matrixToCsv } = await import('../../src/web/run-compare');
     const m = compareMany([run('a', hdfc), run('b', reliance), run('c', other)]);

@@ -110,6 +110,8 @@ export function CompareMany({ ids }: { ids: string[] }) {
                 <tr><th scope="row">OD rate</th>{m.columns.map((c) => <td key={c.id}>{c.od}</td>)}</tr>
                 <tr><th scope="row">TP rate</th>{m.columns.map((c) => <td key={c.id}>{c.tp}</td>)}</tr>
                 <tr><th scope="row">Total brokerage</th>{m.columns.map((c) => <td key={c.id}><strong>{fmtRupees(c.brokerage)}</strong></td>)}</tr>
+                <tr><th scope="row">Grid cells cited</th>{m.columns.map((c) => <td key={c.id}>{c.cells.cited}</td>)}</tr>
+                <tr><th scope="row">Cited by this policy only</th>{m.columns.map((c) => <td key={c.id}>{c.cells.unique}</td>)}</tr>
                 {m.facts.map((f) => (
                   <tr key={f.key}><th scope="row">{FACT_LABELS[f.key]}</th>{f.values.map((v, i) => <td key={m.columns[i].id}>{fmtValue(v, f.key)}</td>)}</tr>
                 ))}
