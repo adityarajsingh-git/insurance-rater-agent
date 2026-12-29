@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import type { AnalysisResult, ClarifyingQuestion, Fact, FactKey, FactOverrides, PolicyFacts, RateComponent, RateResult } from '../core/types';
 import type { RunRecord } from '../server/runs';
@@ -10,7 +10,10 @@ import { Progress, type Job } from './Progress';
 import { Revisions } from './Revisions';
 import { Badge, Citations, Icon } from './ui';
 
-type Tab = 'trace' | 'facts' | 'revisions' | 'pdf';
+// Lazy: the what-if resolvers pull in every insurer grid, which the first screen does not need.
+const WhatIf = lazy(() => import('./WhatIf'));
+
+type Tab = 'trace' | 'facts' | 'whatif' | 'revisions' | 'pdf';
 
 interface Props {
   run: RunRecord;
@@ -136,6 +139,7 @@ export function RunDetail({ run, job, busy, onResumeUpload, onResumeExtract, onA
                     { id: 'facts' as const, label: 'Extracted facts', short: 'Facts', count: factRowsOf(analysis.facts).filter(([, f]) => needsAttention(f.status)).length, countTone: 'warn' },
                   ]
                 : []),
+              ...(analysis ? [{ id: 'whatif' as const, label: 'What if', short: 'What if' }] : []),
               ...(run.analyses.length > 1 ? [{ id: 'revisions' as const, label: 'Revisions', short: 'Revs', count: run.analyses.length }] : []),
               { id: 'pdf' as const, label: 'Policy PDF', short: 'PDF' },
             ]}
@@ -151,6 +155,11 @@ export function RunDetail({ run, job, busy, onResumeUpload, onResumeExtract, onA
               {printing && <h2 className="print-only">Extracted facts</h2>}
               <Facts analysis={analysis} editable={latest && !busy && !printing} onAnswer={onAnswer} onPage={openPage} />
             </>
+          )}
+          {analysis && tab === 'whatif' && !printing && (
+            <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}>
+              <WhatIf key={analysis.analysedAt} analysis={analysis} canSave={latest && !busy} onSave={onAnswer} />
+            </Suspense>
           )}
           {analysis && run.analyses.length > 1 && tab === 'revisions' && !printing && (
             <Revisions analyses={run.analyses} current={rev} onOpen={setRev} />

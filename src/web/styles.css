@@ -510,3 +510,9 @@ dialog.shortcuts::backdrop { background: rgb(15 23 42 / .4); }
 .shortcut-list .then { color: var(--muted); font-size: 11px; margin: 0 4px; }
 kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: center; padding: 2px 6px; border: 1px solid var(--border-strong, var(--border)); border-bottom-width: 2px; border-radius: 6px; background: var(--sunken); color: var(--text); }
 .shortcut-note { margin: 12px 0 0; font-size: 12px; }
+
+.whatif { padding: 16px; display: grid; gap: 12px; }
+.whatif > p { margin: 0; }
+.whatif-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.whatif-form .field.changed select, .whatif-form .field.changed input { border-color: var(--accent); background: var(--accent-weak); }
+.whatif-actions { display: flex; gap: 8px; margin-top: 12px; }
