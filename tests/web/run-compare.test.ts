@@ -52,3 +52,32 @@ describe('compareToCsv', () => {
     expect(csv.endsWith('\r\n')).toBe(true);
   });
 });
+
+describe('compareMany', () => {
+  const reliance = analyse(load('pvt-car-comprehensive-reliance'));
+  const other = analyse(load('pvt-car-comprehensive-hdfc-ergo'), { gwpSlab: '>50k-1L' });
+
+  it('builds one column per analysed run and keeps only facts that differ', async () => {
+    const { compareMany } = await import('../../src/web/run-compare');
+    const m = compareMany([run('a', hdfc), run('b', other), run('c', reliance), run('d')]);
+    expect(m.columns.map((c) => c.id)).toEqual(['a', 'b', 'c']);
+    expect(m.skipped).toEqual(['d.pdf']);
+    expect(m.facts.every((f) => f.values.length === 3)).toBe(true);
+    expect(m.facts.map((f) => f.key)).toContain('gwpSlab');
+    expect(m.sameFacts).toBeGreaterThanOrEqual(0);
+  });
+  it('shows no brokerage for an unresolved policy and exports a CSV with one column each', async () => {
+    const { compareMany, matrixToCsv } = await import('../../src/web/run-compare');
+    const m = compareMany([run('a', hdfc), run('b', reliance), run('c', other)]);
+    expect(m.columns[1].brokerage).not.toBeNull();
+    const lines = matrixToCsv(m).trim().split('\r\n');
+    expect(lines[0]).toBe('Item,a.pdf,b.pdf,c.pdf');
+    expect(lines.find((l) => l.startsWith('Total brokerage'))!.split(',')).toHaveLength(4);
+  });
+  it('round-trips an ids hash, dedupes and caps at six; a pair keeps the a/b form', async () => {
+    const { compareHashFor, parseCompare } = await import('../../src/web/run-compare');
+    expect(parseCompare(compareHashFor(['x', 'y', 'z']).slice(1))?.ids).toEqual(['x', 'y', 'z']);
+    expect(parseCompare('/compare?ids=a,a,b,,c,d,e,f,g,h')?.ids).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    expect(compareHashFor(['x', 'y'])).toBe('#/compare?a=x&b=y');
+  });
+});

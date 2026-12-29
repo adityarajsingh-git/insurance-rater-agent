@@ -13,6 +13,7 @@ const Lookup = lazy(() => import('./Lookup').then((m) => ({ default: m.Lookup })
 import { RunDetail } from './RunDetail';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { Compare } from './Compare';
+import { CompareMany } from './CompareMany';
 import { COMPARE, compareHash, parseCompare } from './run-compare';
 import { actionFor, stepId } from './shortcuts';
 import { Icon, toneOf } from './ui';
@@ -493,7 +494,7 @@ function App() {
           </div>
         )}
         {selectedId === PORTFOLIO && <Portfolio />}
-        {parseCompare(selectedId) && <Compare a={parseCompare(selectedId)!.a} b={parseCompare(selectedId)!.b} />}
+        {parseCompare(selectedId) && (parseCompare(selectedId)!.ids ? <CompareMany ids={parseCompare(selectedId)!.ids!} /> : <Compare a={parseCompare(selectedId)!.a} b={parseCompare(selectedId)!.b} />)}
         {selectedId === LOOKUP && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><Lookup /></Suspense>}
         {selectedId.split('?')[0] === GRIDS && <Suspense fallback={<p className="muted" role="status">Loading the grids…</p>}><GridExplorer /></Suspense>}
         {selectedId && !isRoute(selectedId) && !run && !runError && <DetailSkeleton />}

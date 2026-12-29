@@ -33,4 +33,4 @@
 - [x] Keyboard shortcuts (n new, / search, j/k move through history, g-chords for screens, ? help dialog)
 - [x] Portfolio rows can be ticked (two at a time) and opened in Compare; Compare exports a CSV and prints
 - [x] Portfolio shows brokerage and effective rate by policy type
-- [ ] Compare several (3+) policies as columns, e.g. everything from one insurer for the month
+- [x] Compare several (3+) policies as columns (`#/compare?ids=a,b,c`, up to six, ticked in Portfolio; only differing facts shown; CSV and print)

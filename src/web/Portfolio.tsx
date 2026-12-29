@@ -3,7 +3,7 @@ import type { InsurerId } from '../core/types';
 import { INSURERS, fmtDay, fmtRate, fmtRupees, insurerName, policyTypeLabel } from './format';
 import { api } from './lib';
 import { byPolicyType, filterRows, mapLimit, toCsv, toRow, totals, type PortfolioFilter, type PortfolioRow } from './portfolio-data';
-import { compareHash } from './run-compare';
+import { compareHashFor, MAX_MATRIX } from './run-compare';
 import { Badge, Icon } from './ui';
 
 type Load = { state: 'loading'; done: number; total: number } | { state: 'error'; message: string } | { state: 'ready'; rows: PortfolioRow[]; skipped: number };
@@ -20,8 +20,8 @@ export function Portfolio() {
   const [load, setLoad] = useState<Load>({ state: 'loading', done: 0, total: 0 });
   const [filter, setFilter] = useState<PortfolioFilter>({ insurer: 'all', status: 'all' });
   const [attempt, setAttempt] = useState(0);
-  const [picked, setPicked] = useState<string[]>([]); // up to two run ids to compare
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p.slice(-1), id]));
+  const [picked, setPicked] = useState<string[]>([]); // up to MAX_MATRIX run ids to compare
+  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < MAX_MATRIX ? [...p, id] : p));
 
   useEffect(() => {
     let live = true;
@@ -171,13 +171,15 @@ export function Portfolio() {
                 </select>
               </label>
               <a
-                className={`button ghost${picked.length === 2 ? '' : ' disabled'}`}
-                href={picked.length === 2 ? compareHash(picked[0], picked[1]) : undefined}
-                aria-disabled={picked.length !== 2}
-                title="Tick two policies in the table to compare them"
+                className={`button ghost${picked.length >= 2 ? '' : ' disabled'}`}
+                href={picked.length >= 2 ? compareHashFor(picked) : undefined}
+                aria-disabled={picked.length < 2}
+                title={`Tick two to ${MAX_MATRIX} policies in the table to compare them`}
               >
-                <Icon name="doc" /> Compare selected{picked.length ? ` (${picked.length}/2)` : ''}
+                <Icon name="doc" /> Compare selected{picked.length ? ` (${picked.length}/${MAX_MATRIX})` : ''}
               </a>
+              <button className="link" onClick={() => setPicked(shown.slice(0, MAX_MATRIX).map((r) => r.id))} disabled={shown.length < 2} title={`Select the first ${MAX_MATRIX} policies shown`}>Select shown</button>
+              {picked.length > 0 && <button className="link" onClick={() => setPicked([])}>Clear selection</button>}
               {filtered && <button className="link" onClick={() => setFilter({ insurer: 'all', status: 'all' })}>Clear filters</button>}
             </div>
             {shown.length === 0 ? (
