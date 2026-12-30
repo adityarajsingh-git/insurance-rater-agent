@@ -571,3 +571,8 @@ kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: ce
 .quote-row legend { font-weight: 600; padding: 0 0.25rem; }
 .quote-row label { display: grid; gap: 0.2rem; font-size: 0.85rem; min-width: 9rem; flex: 1 1 9rem; }
 .quote-row input { min-width: 0; }
+
+/* Payout reconciliation */
+.recon-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0; }
+.recon-cols { margin-top: 12px; }
+.recon-filter { display: flex; align-items: center; gap: 8px; font-size: 13px; }
