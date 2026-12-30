@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { analyse } from '../../src/core/agent';
 import type { PageText } from '../../src/core/types';
 import type { RunRecord } from '../../src/server/runs';
-import { allTags, csvCell, describeFilter, statementGroups, filterRows, mapLimit, toCsv, toRow, totals } from '../../src/web/portfolio-data';
+import { allTags, csvCell, describeFilter, monthLabel, monthlyTrend, trendToCsv, statementGroups, filterRows, mapLimit, toCsv, toRow, totals } from '../../src/web/portfolio-data';
 
 const SAMPLES = ['pvt-car-satp-go-digit', 'pvt-car-comprehensive-reliance', 'pvt-car-comprehensive-hdfc-ergo', 'pvt-car-satp-tata-aig'];
 
@@ -127,5 +127,20 @@ describe('tag filter', () => {
     expect(filterRows(tagged, { ...f, tag: '' })).toHaveLength(3);
     expect(allTags(tagged)).toEqual(['fleet', 'vip']);
     expect(describeFilter(f)).toContain('vip');
+  });
+});
+
+describe('monthly trend', () => {
+  it('groups settled brokerage by analysed-on month and insurer', () => {
+    const moved = rows.map((r, i) => ({ ...r, createdAt: i < 2 ? '2026-02-10T00:00:00Z' : '2026-03-05T00:00:00Z' }));
+    const t = monthlyTrend(moved);
+    expect(t.map((m) => [m.month, m.policies, m.brokerage])).toEqual([['2026-02', 2, 1832.67], ['2026-03', 2, 818.52]]);
+    expect(t[0].byInsurer.map((i) => i.insurer)).toEqual(['godigit', 'reliance']);
+    expect(monthLabel('2026-02')).toBe('Feb 2026');
+    expect(trendToCsv(t).split('\r\n')[1]).toBe('2026-02,Go Digit,1007.72');
+  });
+  it('is empty with no rows and skips unparseable dates', () => {
+    expect(monthlyTrend([])).toEqual([]);
+    expect(monthlyTrend([{ ...rows[0], createdAt: '' }])).toEqual([]);
   });
 });

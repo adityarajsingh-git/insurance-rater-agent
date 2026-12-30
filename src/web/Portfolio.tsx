@@ -3,6 +3,7 @@ import type { InsurerId } from '../core/types';
 import { INSURERS, fmtDay, fmtRate, fmtRupees, insurerName, policyTypeLabel } from './format';
 import { api } from './lib';
 import { allTags, byPolicyType, describeFilter, filterRows, statementGroups, mapLimit, toCsv, toRow, totals, type PortfolioFilter, type PortfolioRow } from './portfolio-data';
+import { MonthlyTrend } from './MonthlyTrend';
 import { compareHashFor, MAX_MATRIX } from './run-compare';
 import { Badge, Icon } from './ui';
 
@@ -141,6 +142,8 @@ const clear = () => setFilter({ insurer: 'all', status: 'all' });
               </ul>
             )}
           </section>
+
+          <MonthlyTrend rows={shown} />
 
           {types.length > 0 && (
             <section className="card">

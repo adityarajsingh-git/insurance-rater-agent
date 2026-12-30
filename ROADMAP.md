@@ -46,7 +46,7 @@
 - [x] Data-quality report (`#/quality`, `g q`): weak OCR pages and unread or weak-page facts across all runs, each linking to the PDF page (`#<id>?page=N`)
 - [ ] Grid change report: given two grid versions of an insurer, list the rates that moved `(owner)`
 - [x] Placement check (`#/placement`, `g b`): each settled policy re-rated at the other insurers, best alternative and uplift, CSV export
-- [ ] Monthly brokerage trend: Portfolio chart of expected brokerage by month and insurer, from the analysed-on date
+- [x] Monthly brokerage trend: Portfolio "By month" card, stacked bars by insurer, numbers table and CSV; was: Portfolio chart of expected brokerage by month and insurer, from the analysed-on date
 - [ ] Backup and restore: download every run (facts, answers, notes) as one JSON file and re-import it into an empty store
 - [ ] Placement check with a user-typed premium per insurer, so the comparison uses a real quote instead of the policy's premium
 - [ ] Move Portfolio, Renewals and Attention onto the shared `useAllRuns` loader (pure refactor, tests unchanged)

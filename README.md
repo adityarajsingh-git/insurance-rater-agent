@@ -45,7 +45,7 @@ The grids aren't read at request time. `scripts/grids/<insurer>.ts` turns each w
 ### Screens
 
 - **History and run** (`#<id>`): the verdict first, then facts, trace, revisions, a what-if tab and the PDF.
-- **Portfolio** (`#/portfolio`): expected brokerage by insurer and by policy type (with the effective rate on premium), filters (insurer, status, policy type, date range), CSV export, a printable statement grouped by insurer with subtotals, and up to six rows can be ticked to compare (two side by side, three or more as columns).
+- **Portfolio** (`#/portfolio`): expected brokerage by insurer, by month (stacked bars, CSV) and by policy type (with the effective rate on premium), filters (insurer, status, policy type, date range), CSV export, a printable statement grouped by insurer with subtotals, and up to six rows can be ticked to compare (two side by side, three or more as columns).
 - **Compare** (`#/compare?a=<id>&b=<id>`): two analyses side by side, showing only the facts that differ, the rates and brokerage, and which cited grid cells both verdicts share. Exports to CSV and prints.
 - **Renewals** (`#/renewals`, `g e`): analysed policies grouped by how long is left (expired, 30, 60, 90 days, later), policies already followed by a later upload for the same registration are marked renewed, and an `.ics` file adds a reminder per policy to a calendar.
 - **Needs attention** (`#/attention`, `g a`): one list of every analysis waiting on you (open questions, failed, not analysed, cut-short uploads, unsupported), with the clarifying question answerable in place; a settled run drops off the list.

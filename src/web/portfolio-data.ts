@@ -205,3 +205,39 @@ export async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) =>
 
 /** Every tag in use across the rows, alphabetical, for the filter menu. */
 export const allTags = (rows: PortfolioRow[]): string[] => [...new Set(rows.flatMap((r) => r.tags))].sort();
+
+export interface MonthTotal {
+  /** YYYY-MM of the analysed-on date. */
+  month: string;
+  policies: number;
+  brokerage: number;
+  byInsurer: { insurer: InsurerId | null; brokerage: number }[];
+}
+
+/** Settled brokerage per analysed-on month (oldest first), split by insurer (largest first). Unsettled policies still count as policies. */
+export function monthlyTrend(rows: PortfolioRow[]): MonthTotal[] {
+  const by = new Map<string, { policies: number; ins: Map<InsurerId | null, number> }>();
+  for (const r of rows) {
+    const m = r.createdAt.slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(m)) continue;
+    const t = by.get(m) ?? { policies: 0, ins: new Map() };
+    t.policies++;
+    t.ins.set(r.insurer, (t.ins.get(r.insurer) ?? 0) + (r.brokerage ?? 0));
+    by.set(m, t);
+  }
+  return [...by.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, t]) => {
+      const byInsurer = [...t.ins.entries()].map(([insurer, b]) => ({ insurer, brokerage: paise(b) })).sort((a, b) => b.brokerage - a.brokerage);
+      return { month, policies: t.policies, brokerage: paise(byInsurer.reduce((n, i) => n + i.brokerage, 0)), byInsurer };
+    });
+}
+
+/** "2026-03" as "Mar 2026". */
+export const monthLabel = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString('en-IN', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** The trend as CSV: one row per month and insurer. */
+export function trendToCsv(trend: MonthTotal[]): string {
+  const lines = trend.flatMap((t) => t.byInsurer.map((i) => [t.month, insurerName(i.insurer) ?? 'Not identified', i.brokerage].map(csvCell).join(',')));
+  return ['Month,Insurer,Expected brokerage', ...lines].join('\r\n') + '\r\n';
+}
