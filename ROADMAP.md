@@ -54,3 +54,15 @@
 - [x] Placement check summarises where moving business would pay: policies and extra brokerage per better-paying insurer
 - [x] Renewal pipeline on the Renewals screen: brokerage up for renewal by policy-end month, 90-day tile, CSV export (Renewals now uses the shared loader)
 - [ ] Move Portfolio and Attention onto the shared `useAllRuns` loader (pure refactor, tests unchanged)
+
+## Money in (reconciliation and targets)
+- [ ] Payout reconciliation (`#/reconcile`, `g y`): upload an insurer's commission statement CSV, map its registration and amount columns, and see per policy whether the paid amount matches, falls short or exceeds the expected brokerage; unmatched statement lines and policies with no payout are listed; CSV export
+- [ ] Reconciliation remembers the column mapping per insurer and keeps past statements in the browser so earlier months can be reopened
+- [ ] Brokerage target tracker: set a monthly or quarterly brokerage target (saved in the browser) and see progress on the Portfolio against settled brokerage, with the gap per insurer
+- [ ] Start screen dashboard: totals, policies needing attention, renewals due in 30 days and the latest runs at a glance, each tile linking to its screen
+
+## Workflow
+- [ ] Customer quote sheet: from Rate lookup "Compare all insurers", print a one-page comparison for a customer without showing brokerage
+- [ ] Bulk answer: one answer (for example the GWP slab) applied to every run that is asking the same question, from Needs attention
+- [ ] Saved views on the Portfolio (filter sets with a name, kept in the browser)
+- [ ] Settings screen: broker name and default GWP slab used on printed statements and as a pre-filled answer `(owner)`
