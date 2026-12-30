@@ -4,7 +4,7 @@ import { analyse } from '../../src/core/agent';
 import { alternativesFor } from '../../src/core/placement';
 import type { PageText } from '../../src/core/types';
 import type { RunRecord } from '../../src/server/runs';
-import { placementCsv, placementOf, toPlacement } from '../../src/web/placement-data';
+import { placementCsv, placementOf, shiftSummary, toPlacement, type PlacementRow } from '../../src/web/placement-data';
 
 const run = (name: string, i: number): RunRecord => {
   const pages: PageText[] = JSON.parse(readFileSync(`tests/fixtures/ocr/${name}.json`, 'utf8'));
@@ -62,5 +62,18 @@ describe('placement check', () => {
     const lines = csv.trim().split('\r\n');
     expect(lines).toHaveLength(2);
     expect(lines[1]).toContain('pvt-car-comprehensive-reliance.pdf,reliance,824.95');
+  });
+
+  it('groups policies with a better option by the insurer that would pay more', () => {
+    const alt = (insurer: PlacementRow['insurer'], brokerage: number) => ({ insurer, status: 'resolved' as const, odRate: 1, tpRate: 1, brokerage, asks: [], quoted: false });
+    const row = (current: number, better: ReturnType<typeof alt> | null): PlacementRow => ({
+      id: 'x', fileName: 'x.pdf', createdAt: '', insurer: 'reliance', current, alternatives: [], better, uplift: better ? better.brokerage - current : 0,
+    });
+    const out = shiftSummary([row(100, alt('godigit', 150)), row(200, alt('godigit', 210)), row(50, alt('tata-aig', 200)), row(80, null)]);
+    expect(out).toEqual([
+      { insurer: 'tata-aig', policies: 1, uplift: 150, current: 50 },
+      { insurer: 'godigit', policies: 2, uplift: 60, current: 300 },
+    ]);
+    expect(shiftSummary([])).toEqual([]);
   });
 });

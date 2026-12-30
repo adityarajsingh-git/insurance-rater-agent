@@ -54,6 +54,28 @@ export function toPlacement(runs: RunRecord[], quotes: Record<string, Quotes> = 
   };
 }
 
+export interface ShiftRow {
+  insurer: InsurerId;
+  policies: number;
+  uplift: number;
+  /** Brokerage those policies earn today, so the uplift can be read against it. */
+  current: number;
+}
+
+/** Where moving business would help: policies with a better option grouped by the insurer that pays more, biggest uplift first. */
+export function shiftSummary(rows: PlacementRow[]): ShiftRow[] {
+  const by = new Map<InsurerId, ShiftRow>();
+  for (const r of rows) {
+    if (!r.better) continue;
+    const s = by.get(r.better.insurer) ?? { insurer: r.better.insurer, policies: 0, uplift: 0, current: 0 };
+    s.policies++;
+    s.uplift = Math.round((s.uplift + r.uplift) * 100) / 100;
+    s.current = Math.round((s.current + r.current) * 100) / 100;
+    by.set(r.better.insurer, s);
+  }
+  return [...by.values()].sort((a, b) => b.uplift - a.uplift || a.insurer.localeCompare(b.insurer));
+}
+
 const HEADER = ['File', 'Current insurer', 'Current brokerage', 'Best other insurer', 'Best other brokerage', 'Uplift', 'Based on quote'];
 
 export function placementCsv(rows: PlacementRow[], name: (id: InsurerId) => string): string {

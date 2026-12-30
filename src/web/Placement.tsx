@@ -3,7 +3,7 @@ import { QUOTE_FIELDS, type QuoteInput } from '../core/placement';
 import type { InsurerId } from '../core/types';
 import { loadQuotes, saveQuotes } from './quote-store';
 import { FACT_LABELS, fmtDay, fmtRate, fmtRupees, insurerName } from './format';
-import { placementCsv, toPlacement } from './placement-data';
+import { placementCsv, shiftSummary, toPlacement } from './placement-data';
 import { useAllRuns } from './use-runs';
 import { Badge, Icon } from './ui';
 
@@ -35,6 +35,7 @@ export function Placement() {
       saveQuotes(next);
       return next;
     });
+  const shifts = useMemo(() => (report ? shiftSummary(report.rows) : []), [report]);
   const rows = report ? (onlyBetter ? report.rows.filter((r) => r.better) : report.rows) : [];
 
   return (
@@ -102,6 +103,22 @@ export function Placement() {
             </div>
           </section>
           <p className="muted">Indicative only: an insurer is rated with the premiums printed on this policy unless you type its quoted premiums under “Compare all insurers”.</p>
+
+          {shifts.length > 0 && (
+            <section className="card" aria-label="Where to move business">
+              <div className="section-head"><h2>Where moving would pay</h2></div>
+              <div className="table-scroll">
+                <table className="rev-table">
+                  <thead><tr><th>Insurer</th><th>Policies</th><th>Earn today</th><th>Extra if moved</th></tr></thead>
+                  <tbody>
+                    {shifts.map((s) => (
+                      <tr key={s.insurer}><th scope="row">{insurerName(s.insurer)}</th><td>{s.policies}</td><td>{fmtRupees(s.current)}</td><td><span className="gain">+{fmtRupees(s.uplift)}</span></td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
 
           <label className="check-row">
             <input type="checkbox" checked={onlyBetter} onChange={(e) => setOnlyBetter(e.target.checked)} /> Only policies with a better option
