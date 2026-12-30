@@ -1,5 +1,5 @@
 // Pure placement-report logic (no React): per settled policy, what the best other insurer would pay for the same risk.
-import { alternativesFor, type Alternative } from '../core/placement';
+import { alternativesFor, type Alternative, type QuoteInput } from '../core/placement';
 import type { InsurerId } from '../core/types';
 import type { RunRecord } from '../server/runs';
 import { totalBrokerage } from './format';
@@ -19,12 +19,14 @@ export interface PlacementRow {
 }
 
 /** Null for runs that are not settled: without a settled current brokerage there is nothing to compare with. */
-export function placementOf(run: RunRecord): PlacementRow | null {
+export type Quotes = Partial<Record<InsurerId, QuoteInput>>;
+
+export function placementOf(run: RunRecord, quotes: Quotes = {}): PlacementRow | null {
   const a = run.analyses.at(-1);
   if (!a || a.result.status !== 'resolved' || !a.facts.insurer.value) return null;
   const current = totalBrokerage(a.result);
   if (current == null) return null;
-  const alternatives = alternativesFor(a);
+  const alternatives = alternativesFor(a, quotes);
   const best = alternatives[0];
   const better = best && best.brokerage != null && best.brokerage > current ? best : null;
   return {
@@ -41,8 +43,8 @@ export interface PlacementReport {
   current: number;
 }
 
-export function toPlacement(runs: RunRecord[]): PlacementReport {
-  const rows = runs.flatMap((r) => placementOf(r) ?? []).sort((a, b) => b.uplift - a.uplift || a.createdAt.localeCompare(b.createdAt));
+export function toPlacement(runs: RunRecord[], quotes: Record<string, Quotes> = {}): PlacementReport {
+  const rows = runs.flatMap((r) => placementOf(r, quotes[r.id]) ?? []).sort((a, b) => b.uplift - a.uplift || a.createdAt.localeCompare(b.createdAt));
   return {
     rows,
     skipped: runs.length - rows.length,
@@ -52,9 +54,9 @@ export function toPlacement(runs: RunRecord[]): PlacementReport {
   };
 }
 
-const HEADER = ['File', 'Current insurer', 'Current brokerage', 'Best other insurer', 'Best other brokerage', 'Uplift'];
+const HEADER = ['File', 'Current insurer', 'Current brokerage', 'Best other insurer', 'Best other brokerage', 'Uplift', 'Based on quote'];
 
 export function placementCsv(rows: PlacementRow[], name: (id: InsurerId) => string): string {
-  const lines = rows.map((r) => [r.fileName, name(r.insurer), r.current, r.better ? name(r.better.insurer) : '', r.better?.brokerage ?? '', r.uplift || ''].map((v) => csvCell(v === '' ? null : v)).join(','));
+  const lines = rows.map((r) => [r.fileName, name(r.insurer), r.current, r.better ? name(r.better.insurer) : '', r.better?.brokerage ?? '', r.uplift || '', r.better?.quoted ? 'yes' : ''].map((v) => csvCell(v === '' ? null : v)).join(','));
   return [HEADER.join(','), ...lines].join('\r\n') + '\r\n';
 }

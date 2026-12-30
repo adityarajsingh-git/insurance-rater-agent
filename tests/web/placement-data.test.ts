@@ -39,6 +39,24 @@ describe('placement check', () => {
     expect(rep.skipped).toBe(1);
   });
 
+  it('re-rates an insurer with the premiums typed from its quote and marks it as quoted', () => {
+    const plain = alternativesFor(reliance.analyses[0]);
+    const base = plain.find((a) => a.insurer === 'godigit')!;
+    expect(base.quoted).toBe(false);
+    const quoted = alternativesFor(reliance.analyses[0], { godigit: { netOd: '1,00,000', netTp: ' ' } }).find((a) => a.insurer === 'godigit')!;
+    expect(quoted.quoted).toBe(true);
+    if (base.brokerage != null && quoted.brokerage != null) expect(quoted.brokerage).toBeGreaterThan(base.brokerage);
+    // Other insurers are untouched by a quote for one.
+    expect(alternativesFor(reliance.analyses[0], { godigit: { netOd: '1,00,000' } }).find((a) => a.insurer === 'tata-aig')!.quoted).toBe(false);
+    // Blank-only quotes count as no quote.
+    expect(alternativesFor(reliance.analyses[0], { godigit: { netOd: '  ' } }).find((a) => a.insurer === 'godigit')!.quoted).toBe(false);
+  });
+
+  it('flows quotes per run into the report', () => {
+    const rep = toPlacement([reliance], { id0: { 'tata-aig': { netPremium: '50000' } } });
+    expect(rep.rows[0].alternatives.find((a) => a.insurer === 'tata-aig')!.quoted).toBe(true);
+  });
+
   it('exports a CSV with a header and one row per policy', () => {
     const csv = placementCsv(toPlacement([reliance]).rows, (id) => id);
     const lines = csv.trim().split('\r\n');

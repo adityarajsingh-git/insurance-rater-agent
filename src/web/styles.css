@@ -565,3 +565,9 @@ kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: ce
 .placement-item { display: flex; flex-direction: column; gap: 10px; }
 .placement-item summary { cursor: pointer; color: var(--accent); }
 .placement .gain { color: var(--good); font-weight: 600; }
+
+/* Placement check: premiums typed from a quote */
+.quote-row { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: flex-end; border: 1px solid var(--border-strong); border-radius: 8px; padding: 0.5rem 0.75rem; margin: 0.5rem 0; }
+.quote-row legend { font-weight: 600; padding: 0 0.25rem; }
+.quote-row label { display: grid; gap: 0.2rem; font-size: 0.85rem; min-width: 9rem; flex: 1 1 9rem; }
+.quote-row input { min-width: 0; }

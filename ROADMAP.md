@@ -49,5 +49,5 @@
 - [x] Monthly brokerage trend: Portfolio "By month" card, stacked bars by insurer, numbers table and CSV; was: Portfolio chart of expected brokerage by month and insurer, from the analysed-on date
 - [x] Backup and restore (`#/backup`, `g k`): download every run (page text, facts, answers, revisions, notes) as one JSON file and restore it with `POST /api/runs/import`; existing runs are skipped, PDF bytes are not included
 - [ ] Include the PDF files in a backup (chunked, as a zip or a second file) so restored runs keep their PDF tab
-- [ ] Placement check with a user-typed premium per insurer, so the comparison uses a real quote instead of the policy's premium
+- [x] Placement check with premiums typed from another insurer's quote (per run, saved in the browser, marked "from quote", CSV column)
 - [ ] Move Portfolio, Renewals and Attention onto the shared `useAllRuns` loader (pure refactor, tests unchanged)

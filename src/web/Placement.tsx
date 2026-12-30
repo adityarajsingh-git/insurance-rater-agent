@@ -1,4 +1,7 @@
 import { useMemo, useState } from 'react';
+import { QUOTE_FIELDS, type QuoteInput } from '../core/placement';
+import type { InsurerId } from '../core/types';
+import { loadQuotes, saveQuotes } from './quote-store';
 import { FACT_LABELS, fmtDay, fmtRate, fmtRupees, insurerName } from './format';
 import { placementCsv, toPlacement } from './placement-data';
 import { useAllRuns } from './use-runs';
@@ -11,11 +14,27 @@ function download(text: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const FIELD_LABEL: Record<keyof QuoteInput, string> = { netOd: 'Net OD premium', netTp: 'Net TP premium', netPremium: 'Net premium (before GST)' };
+
 /** For each settled policy: what the other three insurers' grids would pay for the same risk, so a renewal can be placed where it earns most. */
 export function Placement() {
   const [load, reload] = useAllRuns();
   const [onlyBetter, setOnlyBetter] = useState(false);
-  const report = useMemo(() => (load.state === 'ready' ? toPlacement(load.runs) : null), [load]);
+  const [quotes, setQuotes] = useState(loadQuotes);
+  const report = useMemo(() => (load.state === 'ready' ? toPlacement(load.runs, quotes) : null), [load, quotes]);
+  const setQuote = (id: string, insurer: InsurerId, field: keyof QuoteInput, value: string) =>
+    setQuotes((all) => {
+      const next = { ...all, [id]: { ...all[id], [insurer]: { ...all[id]?.[insurer], [field]: value } } };
+      saveQuotes(next);
+      return next;
+    });
+  const clearQuote = (id: string, insurer: InsurerId) =>
+    setQuotes((all) => {
+      const { [insurer]: _gone, ...rest } = all[id] ?? {};
+      const next = { ...all, [id]: rest };
+      saveQuotes(next);
+      return next;
+    });
   const rows = report ? (onlyBetter ? report.rows.filter((r) => r.better) : report.rows) : [];
 
   return (
@@ -82,7 +101,7 @@ export function Placement() {
               <div className="tile-applies">On {fmtRupees(report.current)} today</div>
             </div>
           </section>
-          <p className="muted">Indicative only: each insurer is rated with the premiums printed on this policy, and would quote its own premium.</p>
+          <p className="muted">Indicative only: an insurer is rated with the premiums printed on this policy unless you type its quoted premiums under “Compare all insurers”.</p>
 
           <label className="check-row">
             <input type="checkbox" checked={onlyBetter} onChange={(e) => setOnlyBetter(e.target.checked)} /> Only policies with a better option
@@ -112,12 +131,29 @@ export function Placement() {
                           <td><Badge value={a.status === 'error' ? 'failed' : a.status} /></td>
                           <td>{fmtRate(a.odRate)}</td>
                           <td>{fmtRate(a.tpRate)}</td>
-                          <td>{a.brokerage != null ? fmtRupees(a.brokerage) : a.asks.length ? `Needs ${a.asks.map((k) => FACT_LABELS[k]).join(', ')}` : '—'}</td>
+                          <td>
+                            {a.brokerage != null ? fmtRupees(a.brokerage) : a.asks.length ? `Needs ${a.asks.map((k) => FACT_LABELS[k]).join(', ')}` : '—'}
+                            {a.quoted && <span className="muted"> (from quote)</span>}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                <h4>Premiums from a quote</h4>
+                <p className="muted">Type what another insurer actually quoted; leave a box blank to keep this policy's premium.</p>
+                {r.alternatives.map((a) => (
+                  <fieldset className="quote-row" key={a.insurer}>
+                    <legend>{insurerName(a.insurer)}</legend>
+                    {QUOTE_FIELDS.map((f) => (
+                      <label key={f}>
+                        <span>{FIELD_LABEL[f]}</span>
+                        <input inputMode="decimal" placeholder="₹" value={quotes[r.id]?.[a.insurer]?.[f] ?? ''} onChange={(e) => setQuote(r.id, a.insurer, f, e.target.value)} />
+                      </label>
+                    ))}
+                    {a.quoted && <button type="button" className="link" onClick={() => clearQuote(r.id, a.insurer)}>Clear</button>}
+                  </fieldset>
+                ))}
               </details>
             </section>
           ))}
