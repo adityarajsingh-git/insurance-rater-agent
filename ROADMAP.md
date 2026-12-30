@@ -51,4 +51,5 @@
 - [x] Include the PDF files in a backup ("Include PDF files" option, base64 in the same JSON; restore re-attaches them via `PUT .../pdf/:i?restore=1`)
 - [ ] Large backups: split PDFs into a zip or per-run files instead of one base64 JSON
 - [x] Placement check with premiums typed from another insurer's quote (per run, saved in the browser, marked "from quote", CSV column)
-- [ ] Move Portfolio, Renewals and Attention onto the shared `useAllRuns` loader (pure refactor, tests unchanged)
+- [x] Renewal pipeline on the Renewals screen: brokerage up for renewal by policy-end month, 90-day tile, CSV export (Renewals now uses the shared loader)
+- [ ] Move Portfolio and Attention onto the shared `useAllRuns` loader (pure refactor, tests unchanged)

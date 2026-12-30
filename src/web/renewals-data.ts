@@ -1,7 +1,8 @@
 // Pure renewal-tracker logic (no React): bucket analysed policies by their policy end date and write an iCalendar file.
 import type { InsurerId } from '../core/types';
 import type { RunRecord } from '../server/runs';
-import { insurerName } from './format';
+import { insurerName, totalBrokerage } from './format';
+import { csvCell } from './portfolio-data';
 
 export type Bucket = 'expired' | 'd30' | 'd60' | 'd90' | 'later';
 export const BUCKETS: { id: Bucket; label: string }[] = [
@@ -24,6 +25,8 @@ export interface RenewalRow {
   bucket: Bucket;
   /** A later policy for the same registration number was analysed, so nothing is due. */
   renewedBy: string | null;
+  /** Settled expected brokerage of the latest analysis (rupees); null while a question is open or no base was read. */
+  brokerage: number | null;
 }
 
 export interface RenewalSet {
@@ -50,8 +53,9 @@ export function toRenewals(runs: RunRecord[], today: string): RenewalSet {
   const rows: RenewalRow[] = [];
   const undated: RenewalSet['undated'] = [];
   for (const run of runs) {
-    const f = run.analyses.at(-1)?.facts;
-    if (!f) continue; // not analysed yet: nothing to track
+    const last = run.analyses.at(-1);
+    const f = last?.facts;
+    if (!last || !f) continue; // not analysed yet: nothing to track
     const end = f.policyEnd.value;
     if (!end || Number.isNaN(utcDay(end))) {
       undated.push({ id: run.id, fileName: run.fileName });
@@ -68,6 +72,7 @@ export function toRenewals(runs: RunRecord[], today: string): RenewalSet {
       daysLeft: days,
       bucket: bucketOf(days),
       renewedBy: null,
+      brokerage: last.result.status === 'resolved' ? totalBrokerage(last.result) : null,
     });
   }
   // A policy is renewed when another run for the same registration number ends later.
@@ -107,4 +112,33 @@ export function toIcs(rows: RenewalRow[], now: string): string {
     ];
   });
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//insurance-rater-agent//renewals//EN', 'CALSCALE:GREGORIAN', ...events, 'END:VCALENDAR'].join('\r\n') + '\r\n';
+}
+
+export interface ForecastMonth {
+  month: string; // YYYY-MM of the policy end date
+  policies: number;
+  /** Settled brokerage of the policies ending that month: what a renewal at the same terms would roughly earn again. */
+  brokerage: number;
+  /** Policies in the month whose brokerage is not settled, so they are not in `brokerage`. */
+  unsettled: number;
+}
+
+/** Open (not yet renewed) policies grouped by the month they end, earliest first. Expired ones are in their own month, so overdue renewals stay visible. */
+export function renewalForecast(rows: RenewalRow[]): ForecastMonth[] {
+  const by = new Map<string, ForecastMonth>();
+  for (const r of rows) {
+    if (r.renewedBy) continue;
+    const month = r.policyEnd.slice(0, 7);
+    const m = by.get(month) ?? { month, policies: 0, brokerage: 0, unsettled: 0 };
+    m.policies++;
+    if (r.brokerage == null) m.unsettled++;
+    else m.brokerage = Math.round((m.brokerage + r.brokerage) * 100) / 100;
+    by.set(month, m);
+  }
+  return [...by.values()].sort((a, b) => a.month.localeCompare(b.month));
+}
+
+export function forecastCsv(months: ForecastMonth[]): string {
+  const lines = months.map((m) => [m.month, m.policies, m.brokerage, m.unsettled].map((v) => csvCell(v)).join(','));
+  return ['Policy end month,Policies,Settled brokerage,Not settled'].concat(lines).join('\r\n') + '\r\n';
 }

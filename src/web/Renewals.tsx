@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import { fmtDay, insurerName } from './format';
-import { api } from './lib';
-import { mapLimit } from './portfolio-data';
-import { groupByBucket, toIcs, toRenewals, type RenewalSet } from './renewals-data';
+import { useMemo, useState } from 'react';
+import { fmtDay, fmtRupees, insurerName } from './format';
+import { forecastCsv, groupByBucket, renewalForecast, toIcs, toRenewals } from './renewals-data';
+import { monthLabel } from './portfolio-data';
+import { useAllRuns } from './use-runs';
 import { Icon } from './ui';
 
-type Load = { state: 'loading'; done: number; total: number } | { state: 'error'; message: string } | { state: 'ready'; set: RenewalSet; skipped: number };
-
 const todayIso = () => new Date().toLocaleDateString('en-CA'); // local calendar day, YYYY-MM-DD
+
+function downloadCsv(text: string) {
+  const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/csv;charset=utf-8' }));
+  Object.assign(document.createElement('a'), { href: url, download: `renewal-pipeline-${todayIso()}.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function downloadIcs(text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' }));
@@ -20,35 +24,16 @@ const dueText = (d: number) => (d < 0 ? `${-d} ${d === -1 ? 'day' : 'days'} ago`
 
 /** Which analysed policies end soon: grouped by how long is left, with an iCalendar export of the reminders. */
 export function Renewals() {
-  const [load, setLoad] = useState<Load>({ state: 'loading', done: 0, total: 0 });
-  const [attempt, setAttempt] = useState(0);
+  const [load, reload] = useAllRuns();
   const [showRenewed, setShowRenewed] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    setLoad({ state: 'loading', done: 0, total: 0 });
-    (async () => {
-      const list = await api.list();
-      let done = 0;
-      let skipped = 0;
-      const runs = await mapLimit(list, 6, async (s) => {
-        const r = await api.get(s.id).catch(() => null);
-        if (!r) skipped++;
-        if (live) setLoad({ state: 'loading', done: ++done, total: list.length });
-        return r;
-      });
-      if (live) setLoad({ state: 'ready', set: toRenewals(runs.flatMap((r) => (r ? [r] : [])), todayIso()), skipped });
-    })().catch((e: Error) => live && setLoad({ state: 'error', message: e.message }));
-    return () => {
-      live = false;
-    };
-  }, [attempt]);
-
-  const set = load.state === 'ready' ? load.set : null;
+  const set = useMemo(() => (load.state === 'ready' ? toRenewals(load.runs, todayIso()) : null), [load]);
   const open = useMemo(() => (set ? set.rows.filter((r) => !r.renewedBy) : []), [set]);
   const shown = showRenewed ? (set?.rows ?? []) : open;
   const groups = useMemo(() => groupByBucket(shown), [shown]);
   const upcoming = open.filter((r) => r.daysLeft >= 0);
+  const forecast = useMemo(() => renewalForecast(set?.rows ?? []), [set]);
+  const next90 = open.filter((r) => r.daysLeft <= 90);
+  const next90Money = Math.round(next90.reduce((n, r) => n + (r.brokerage ?? 0), 0) * 100) / 100;
 
   return (
     <article className="detail renewals">
@@ -82,14 +67,14 @@ export function Renewals() {
         <div className="alert error" role="alert">
           <Icon name="bad" />
           <span>Could not load the renewals: {load.message}</span>
-          <button className="link" onClick={() => setAttempt(attempt + 1)}>Try again</button>
+          <button className="link" onClick={() => reload()}>Try again</button>
         </div>
       )}
       {load.state === 'ready' && load.skipped > 0 && (
         <div className="alert warn" role="status">
           <Icon name="warn" />
           <span>{load.skipped} {load.skipped === 1 ? 'analysis' : 'analyses'} could not be loaded and {load.skipped === 1 ? 'is' : 'are'} left out.</span>
-          <button className="link" onClick={() => setAttempt(attempt + 1)}>Reload</button>
+          <button className="link" onClick={() => reload()}>Reload</button>
         </div>
       )}
       {set && set.rows.length === 0 && (
@@ -114,10 +99,42 @@ export function Renewals() {
               <div className="tile-applies">Start the renewal now</div>
             </div>
             <div className="tile">
+              <div className="tile-head">Brokerage up for renewal</div>
+              <div className="stat-big">{fmtRupees(next90Money)}</div>
+              <div className="tile-applies">Ending or expired, next 90 days{next90.some((r) => r.brokerage == null) ? `; ${next90.filter((r) => r.brokerage == null).length} not settled` : ''}</div>
+            </div>
+            <div className="tile">
               <div className="tile-head">Tracked</div>
               <div className="stat-big">{set.rows.length}</div>
               <div className="tile-applies">{set.rows.length - open.length} already renewed</div>
             </div>
+          </section>
+
+          <section className="card" aria-label="Renewal pipeline">
+            <div className="section-head">
+              <h2>Renewal pipeline</h2>
+              <button className="ghost" disabled={!forecast.length} onClick={() => downloadCsv(forecastCsv(forecast))} title="Download policies and brokerage per month of expiry as a CSV file">
+                <Icon name="download" /> <span className="hide-sm">Export CSV</span>
+              </button>
+            </div>
+            <p className="muted">Brokerage these policies earned, by the month they end: roughly what renewing them on the same terms is worth. Renewed policies are left out.</p>
+            {forecast.length === 0 ? <p className="muted">Everything is renewed.</p> : (
+              <div className="table-scroll">
+                <table className="rev-table">
+                  <thead><tr><th>Ends in</th><th>Policies</th><th>Settled brokerage</th><th>Not settled</th></tr></thead>
+                  <tbody>
+                    {forecast.map((m) => (
+                      <tr key={m.month}>
+                        <th scope="row">{monthLabel(m.month)}</th>
+                        <td>{m.policies}</td>
+                        <td>{fmtRupees(m.brokerage)}</td>
+                        <td>{m.unsettled ? <a href="#/attention">{m.unsettled} need an answer</a> : '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
 
           <label className="check-row">

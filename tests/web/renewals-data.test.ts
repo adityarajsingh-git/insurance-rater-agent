@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { analyse } from '../../src/core/agent';
 import type { PageText } from '../../src/core/types';
 import type { RunRecord } from '../../src/server/runs';
-import { bucketOf, daysBetween, groupByBucket, toIcs, toRenewals } from '../../src/web/renewals-data';
+import { bucketOf, daysBetween, forecastCsv, groupByBucket, renewalForecast, toIcs, toRenewals, type RenewalRow } from '../../src/web/renewals-data';
 
 const NAMES = ['pvt-car-satp-go-digit', 'pvt-car-comprehensive-reliance', 'pvt-car-comprehensive-hdfc-ergo', 'pvt-car-satp-tata-aig'];
 const run = (name: string, i: number): RunRecord => {
@@ -64,5 +64,30 @@ describe('iCalendar export', () => {
     expect(ics).toContain('SUMMARY:Policy expires: a\\,b\\;c.pdf');
     expect(ics).toContain('DTSTART;VALUE=DATE:20261231');
     expect(ics).toContain('DTEND;VALUE=DATE:20270101');
+  });
+});
+
+describe('renewal pipeline', () => {
+  const row = (id: string, policyEnd: string, brokerage: number | null, renewedBy: string | null = null): RenewalRow => ({
+    id, fileName: `${id}.pdf`, insurer: null, registration: null, vehicle: null, policyEnd, daysLeft: 0, bucket: 'd30', renewedBy, brokerage,
+  });
+
+  it('adds settled brokerage per end month, counts unsettled ones and skips renewed policies', () => {
+    const f = renewalForecast([row('c', '2027-02-10', 50), row('a', '2027-01-05', 100.1), row('b', '2027-01-20', 200.2), row('d', '2027-01-25', null), row('e', '2027-01-26', 999, 'a')]);
+    expect(f).toEqual([
+      { month: '2027-01', policies: 3, brokerage: 300.3, unsettled: 1 },
+      { month: '2027-02', policies: 1, brokerage: 50, unsettled: 0 },
+    ]);
+    expect(renewalForecast([])).toEqual([]);
+  });
+
+  it('exports a CSV with a header row', () => {
+    expect(forecastCsv([{ month: '2027-01', policies: 2, brokerage: 300.3, unsettled: 1 }])).toBe('Policy end month,Policies,Settled brokerage,Not settled\r\n2027-01,2,300.3,1\r\n');
+  });
+
+  it('carries each sample policy\'s settled brokerage into its row', () => {
+    const { rows } = toRenewals(runs, '2026-12-30');
+    expect(rows.some((r) => r.brokerage != null)).toBe(true);
+    expect(rows.every((r) => r.brokerage == null || r.brokerage >= 0)).toBe(true);
   });
 });
