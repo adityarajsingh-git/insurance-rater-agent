@@ -254,6 +254,16 @@ describe('backup import', () => {
     expect(body.invalid.map((i) => i.id)).toEqual(['BAD/ID', '0ltest00287654321', '0ltest00399999999']);
   });
 
+  it('re-attaches a PDF to a restored run without changing its status, and never overwrites a stored chunk', async () => {
+    await call('POST', '/api/runs/import', { runs: [backupRun({ fileSize: 1000 })] });
+    const put = (q: string) => handleApi(new Request(`http://x/api/runs/0ltest00112345678/pdf/0${q}`, { method: 'PUT', headers: { 'content-type': 'application/octet-stream' }, body: new Uint8Array(1000) }), { store, analyse });
+    expect((await put('')).status).toBe(409); // the normal upload path stays closed for a finished run
+    const ok = await put('?restore=1');
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({ status: 'analysed', uploadedChunks: [0] });
+    expect((await put('?restore=1')).status).toBe(409);
+  });
+
   it('rejects an empty, oversized or malformed request', async () => {
     expect((await call('POST', '/api/runs/import', { runs: [] })).status).toBe(400);
     expect((await call('POST', '/api/runs/import', { runs: Array.from({ length: 21 }, () => backupRun()) })).status).toBe(400);

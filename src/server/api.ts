@@ -257,7 +257,9 @@ async function route(req: Request, deps: ApiDeps): Promise<Response> {
         headers: { 'content-type': 'application/octet-stream', 'cache-control': 'private, max-age=86400' },
       });
     }
-    if (run.status !== 'uploading') throw new HttpError(409, 'Upload is already complete');
+    // ?restore=1 re-attaches a PDF to a run restored from a backup: it only fills chunks the run lacks and never changes its status.
+    const restoring = url.searchParams.get('restore') === '1';
+    if (restoring ? run.uploadedChunks.includes(index) : run.status !== 'uploading') throw new HttpError(409, restoring ? `Chunk ${index} is already stored` : 'Upload is already complete');
     const expected = chunkLength(run.fileSize, index);
     if (Number(req.headers.get('content-length') ?? 0) > CHUNK_SIZE) throw new HttpError(413, 'Chunk too large');
     const data = new Uint8Array(await req.arrayBuffer());
@@ -268,7 +270,7 @@ async function route(req: Request, deps: ApiDeps): Promise<Response> {
     // Parallel uploads would need uploadedChunks derived from the stored chunk keys instead.
     const fresh = await loadRun(store, run.id);
     fresh.uploadedChunks = [...new Set([...fresh.uploadedChunks, index])].sort((a, b) => a - b);
-    if (fresh.uploadedChunks.length === fresh.chunkCount) fresh.status = 'awaiting_text';
+    if (!restoring && fresh.uploadedChunks.length === fresh.chunkCount) fresh.status = 'awaiting_text';
     fresh.updatedAt = new Date().toISOString();
     await store.putRun(fresh);
     return json(fresh);

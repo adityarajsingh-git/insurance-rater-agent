@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addToSummary, backupFileName, batches, buildBackup, emptySummary, parseBackup } from '../../src/web/backup-data';
+import { addToSummary, backupFileName, batches, buildBackup, emptySummary, fromBase64, parseBackup, pdfsToRestore, toBase64 } from '../../src/web/backup-data';
 import type { RunRecord } from '../../src/server/runs';
 
 describe('backup file', () => {
@@ -22,6 +22,18 @@ describe('backup file', () => {
     expect(batches([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
     expect(batches([], 2)).toEqual([]);
     const s = addToSummary(addToSummary(emptySummary(), { imported: ['a'], existing: [], invalid: [] }), { imported: ['b'], existing: ['c'], invalid: [{ id: 'd', reason: 'x' }] });
-    expect(s).toEqual({ imported: 2, existing: 1, invalid: [{ id: 'd', reason: 'x' }] });
+    expect(s).toEqual({ imported: 2, pdfs: 0, pdfsFailed: [], existing: 1, invalid: [{ id: 'd', reason: 'x' }] });
+  });
+  it('round-trips PDF bytes as base64, including large buffers', () => {
+    const bytes = Uint8Array.from({ length: 100_000 }, (_, i) => (i * 7) % 256);
+    expect(fromBase64(toBase64(bytes))).toEqual(bytes);
+  });
+  it('keeps the PDF section only when there is one, and rejects a damaged one', () => {
+    expect(buildBackup([], new Date(), {})).not.toHaveProperty('pdfs');
+    const file = buildBackup([{ id: 'a', sha256: 'h' } as RunRecord, { id: 'b' } as RunRecord], new Date(), { a: 'QQ==' });
+    expect(parseBackup(JSON.stringify(file)).pdfs).toEqual({ a: 'QQ==' });
+    expect(() => parseBackup('{"format":"insurance-rater-backup","version":1,"runs":[],"pdfs":[1]}')).toThrow(/PDF section/);
+    expect(pdfsToRestore(file, ['a', 'b'])).toEqual([{ id: 'a', sha256: 'h', data: 'QQ==' }]);
+    expect(pdfsToRestore(file, ['b'])).toEqual([]); // only freshly restored runs get their PDF back
   });
 });
