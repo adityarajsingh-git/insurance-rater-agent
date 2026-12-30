@@ -47,6 +47,7 @@
 - [ ] Grid change report: given two grid versions of an insurer, list the rates that moved `(owner)`
 - [x] Placement check (`#/placement`, `g b`): each settled policy re-rated at the other insurers, best alternative and uplift, CSV export
 - [x] Monthly brokerage trend: Portfolio "By month" card, stacked bars by insurer, numbers table and CSV; was: Portfolio chart of expected brokerage by month and insurer, from the analysed-on date
-- [ ] Backup and restore: download every run (facts, answers, notes) as one JSON file and re-import it into an empty store
+- [x] Backup and restore (`#/backup`, `g k`): download every run (page text, facts, answers, revisions, notes) as one JSON file and restore it with `POST /api/runs/import`; existing runs are skipped, PDF bytes are not included
+- [ ] Include the PDF files in a backup (chunked, as a zip or a second file) so restored runs keep their PDF tab
 - [ ] Placement check with a user-typed premium per insurer, so the comparison uses a real quote instead of the policy's premium
 - [ ] Move Portfolio, Renewals and Attention onto the shared `useAllRuns` loader (pure refactor, tests unchanged)

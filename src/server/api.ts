@@ -12,6 +12,7 @@ import {
   normaliseTags,
   NOTE_MAX,
   type RunRecord,
+  type RunStatus,
 } from './runs';
 import type { RunStore } from './store';
 
@@ -110,6 +111,41 @@ function parseOverrides(value: unknown): FactOverrides {
   return value as FactOverrides;
 }
 
+const RUN_STATUSES: RunStatus[] = ['uploading', 'awaiting_text', 'analysed', 'failed'];
+const MAX_IMPORT = 20;
+const isoDate = (v: unknown) => typeof v === 'string' && !Number.isNaN(Date.parse(v));
+
+/** Validates one run from a backup file. The PDF bytes are not part of a backup, so no chunk is marked as stored. */
+function parseImportRun(value: unknown): RunRecord {
+  if (!isObject(value)) throw new HttpError(400, 'run must be an object');
+  const { id, fileName, fileSize, sha256, chunkCount, status, pages, overrides, analyses, note, tags, error } = value;
+  if (typeof id !== 'string' || !RUN_ID_RE.test(id)) throw new HttpError(400, 'invalid run id');
+  if (typeof fileName !== 'string' || fileName.length > 200 || /[\\/\u0000-\u001f]/.test(fileName)) throw new HttpError(400, 'invalid fileName');
+  if (!Number.isSafeInteger(fileSize) || (fileSize as number) <= 0 || (fileSize as number) > MAX_FILE_SIZE) throw new HttpError(400, 'invalid fileSize');
+  if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256)) throw new HttpError(400, 'invalid sha256');
+  if (chunkCount !== expectedChunkCount(fileSize as number)) throw new HttpError(400, 'invalid chunkCount');
+  if (!RUN_STATUSES.includes(status as RunStatus)) throw new HttpError(400, 'invalid status');
+  if (!isoDate(value.createdAt) || !isoDate(value.updatedAt)) throw new HttpError(400, 'invalid dates');
+  if (!Array.isArray(analyses) || analyses.length > 100 || analyses.some((a) => !isObject(a) || !isObject(a.facts) || !isObject(a.result) || !isObject(a.result.od) || !isObject(a.result.tp)))
+    throw new HttpError(400, 'invalid analyses');
+  if (note !== undefined && (typeof note !== 'string' || note.length > NOTE_MAX)) throw new HttpError(400, 'invalid note');
+  if (error != null && typeof error !== 'string') throw new HttpError(400, 'invalid error');
+  let cleanTags: string[] = [];
+  try {
+    cleanTags = normaliseTags(Array.isArray(tags) ? (tags as string[]).map(String) : []);
+  } catch (e) {
+    throw new HttpError(400, (e as Error).message);
+  }
+  return {
+    id, createdAt: value.createdAt as string, updatedAt: value.updatedAt as string, fileName, fileSize: fileSize as number, sha256,
+    chunkCount: chunkCount as number, uploadedChunks: [], status: status as RunStatus,
+    pages: Array.isArray(pages) && pages.length ? parsePages(pages) : [],
+    overrides: overrides === undefined ? {} : parseOverrides(overrides),
+    analyses: analyses as unknown as AnalysisResult[], error: (error as string | null | undefined) ?? null,
+    note: typeof note === 'string' ? note.trim() : '', tags: cleanTags,
+  };
+}
+
 async function loadRun(store: RunStore, id: string): Promise<RunRecord> {
   if (!RUN_ID_RE.test(id)) throw new HttpError(400, 'Invalid run id');
   const run = await store.getRun(id);
@@ -176,6 +212,26 @@ async function route(req: Request, deps: ApiDeps): Promise<Response> {
     };
     await store.putRun(run);
     return json(run, 201);
+  }
+
+  // /api/runs/import: restore runs from a backup file; runs that already exist are never overwritten
+  if (parts.length === 2 && parts[1] === 'import') {
+    allow('POST');
+    const list = (await readJson(req)).runs;
+    if (!Array.isArray(list) || list.length === 0 || list.length > MAX_IMPORT) throw new HttpError(400, `runs must be a list of 1 to ${MAX_IMPORT} runs`);
+    const result = { imported: [] as string[], existing: [] as string[], invalid: [] as { id: string; reason: string }[] };
+    for (const item of list) {
+      const label = isObject(item) && typeof item.id === 'string' ? item.id.slice(0, 40) : '?';
+      try {
+        const run = parseImportRun(item);
+        if (await store.getRun(run.id)) result.existing.push(run.id);
+        else (await store.putRun(run), result.imported.push(run.id));
+      } catch (e) {
+        if (!(e instanceof HttpError)) throw e;
+        result.invalid.push({ id: label, reason: e.message });
+      }
+    }
+    return json(result);
   }
 
   const run = await loadRun(store, parts[1]);

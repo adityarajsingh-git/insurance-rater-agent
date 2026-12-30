@@ -52,6 +52,7 @@ The grids aren't read at request time. `scripts/grids/<insurer>.ts` turns each w
 - **Data quality** (`#/quality`, `g q`): across every analysis, the pages OCR was unsure about (weakest first, under 60% is marked low) and the key facts that were not found or were read from a weak page. Each item links to the PDF page (`#<id>?page=N` opens a run on its PDF tab at that page).
 - **Placement check** (`#/placement`, `g b`): for every settled policy, the same facts rated at the other three insurers' grids. Shows the best alternative and the extra brokerage it would pay, a per-policy table of all insurers (with what is still needed where a rate is not settled), and a CSV export. Indicative only: it reuses the premiums printed on the policy.
 - **Notes and tags**: every run has a Notes card (free text up to 2,000 characters, up to 10 tags). History search matches them, history shows the tags, and the Portfolio CSV has Tags and Note columns.
+- **Backup and restore** (`#/backup`, `g k`): download every run (page text, facts, answers, revisions, notes, tags) as one JSON file, and restore such a file later or on another site. Runs that already exist are skipped, so restoring twice is safe. PDF files are not included, so a restored run has no PDF tab.
 - **Rate lookup** (`#/lookup`) and **Grids** (`#/grids`): rate a risk without a PDF (or at all four insurers at once, ranked by brokerage), and browse each insurer's grid.
 - Keyboard: `?` lists every shortcut (`g c` opens Compare).
 

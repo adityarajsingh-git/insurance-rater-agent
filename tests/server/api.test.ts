@@ -220,3 +220,44 @@ describe('run notes', () => {
     expect(res.body).toMatchObject({ note: '', tags: [] });
   });
 });
+
+describe('backup import', () => {
+  const backupRun = (over: Record<string, unknown> = {}) => ({
+    id: '0ltest00112345678', createdAt: '2026-03-01T10:00:00.000Z', updatedAt: '2026-03-01T10:05:00.000Z', fileName: 'policy.pdf', fileSize: 1000,
+    sha256: SHA, chunkCount: 1, uploadedChunks: [0], status: 'analysed', pages: PAGES, overrides: { fuel: 'petrol' }, analyses: [fakeAnalysis(17.5)],
+    error: null, note: ' kept ', tags: ['Renewal', 'renewal'], ...over,
+  });
+
+  it('restores a run with its facts, answers and notes, without claiming stored chunks', async () => {
+    const res = await call('POST', '/api/runs/import', { runs: [backupRun()] });
+    expect(res).toEqual({ status: 200, body: { imported: ['0ltest00112345678'], existing: [], invalid: [] } });
+    const back = (await call('GET', '/api/runs/0ltest00112345678')).body as RunRecord;
+    expect(back).toMatchObject({ status: 'analysed', uploadedChunks: [], overrides: { fuel: 'petrol' }, note: 'kept', tags: ['renewal'] });
+    expect(back.pages).toEqual(PAGES);
+    const list = (await call('GET', '/api/runs')).body as { id: string; odRate: number }[];
+    expect(list).toMatchObject([{ id: '0ltest00112345678', odRate: 17.5 }]);
+  });
+
+  it('never overwrites an existing run, so restoring twice is safe', async () => {
+    await call('POST', '/api/runs/import', { runs: [backupRun()] });
+    const again = await call('POST', '/api/runs/import', { runs: [backupRun({ note: 'changed' })] });
+    expect(again.body).toEqual({ imported: [], existing: ['0ltest00112345678'], invalid: [] });
+    expect(((await call('GET', '/api/runs/0ltest00112345678')).body as RunRecord).note).toBe('kept');
+  });
+
+  it('reports bad runs one by one and still restores the good ones', async () => {
+    const res = await call('POST', '/api/runs/import', {
+      runs: [backupRun({ id: 'BAD/ID' }), backupRun({ id: '0ltest00287654321', analyses: [{}] }), backupRun({ id: '0ltest00399999999', fileName: '../x.pdf' }), backupRun({ id: '0ltest00455555555' })],
+    });
+    const body = res.body as { imported: string[]; invalid: { id: string }[] };
+    expect(body.imported).toEqual(['0ltest00455555555']);
+    expect(body.invalid.map((i) => i.id)).toEqual(['BAD/ID', '0ltest00287654321', '0ltest00399999999']);
+  });
+
+  it('rejects an empty, oversized or malformed request', async () => {
+    expect((await call('POST', '/api/runs/import', { runs: [] })).status).toBe(400);
+    expect((await call('POST', '/api/runs/import', { runs: Array.from({ length: 21 }, () => backupRun()) })).status).toBe(400);
+    expect((await call('POST', '/api/runs/import', { nope: 1 })).status).toBe(400);
+    expect((await call('GET', '/api/runs/import')).status).toBe(405);
+  });
+});
