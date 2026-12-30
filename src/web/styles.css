@@ -576,3 +576,15 @@ kbd { font-family: var(--mono); font-size: 12px; min-width: 22px; text-align: ce
 .recon-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0; }
 .recon-cols { margin-top: 12px; }
 .recon-filter { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+
+/* Start-screen dashboard */
+.dash { display: flex; flex-direction: column; gap: 14px; }
+.dash-tile { text-decoration: none; color: inherit; }
+.dash-tile:hover, .dash-tile:focus-visible { border-color: var(--accent); }
+.dash-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.dash-form .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.dash-bad { color: var(--bad); font-size: 13px; }
+.dash-latest { list-style: none; margin: 0; padding: 0; }
+.dash-latest li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 8px 0; border-top: 1px solid var(--border); }
+.dash-latest li:first-child { border-top: 0; }
+.dash-latest li > a { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }

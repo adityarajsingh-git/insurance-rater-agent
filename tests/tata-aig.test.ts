@@ -186,5 +186,5 @@ describe('synthetic cases', () => {
 describe('grid build', () => {
   it('re-runs the build asserts and regenerates the committed JSON byte for byte', () => {
     expect(render(build())).toBe(readFileSync(OUTPUT, 'utf8'));
-  });
+  }, 30_000); // reads the whole workbook; takes about 5s, so the default timeout flakes when other test files run alongside
 });

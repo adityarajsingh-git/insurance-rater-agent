@@ -12,6 +12,7 @@ import { Attention } from './Attention';
 import { Quality } from './Quality';
 import { Backup } from './Backup';
 import { Reconcile } from './Reconcile';
+import { Dashboard } from './Dashboard';
 import { parseRunHash } from './quality-data';
 // Lazy: it pulls in every insurer grid, which the first screen does not need.
 const GridExplorer = lazy(() => import('./GridExplorer').then((m) => ({ default: m.GridExplorer })));
@@ -585,6 +586,8 @@ function Home({ busy, onChoose, onSample }: { busy: boolean; onChoose: () => voi
           <span className="muted">One or several PDFs, up to 25 MB each · text-layer and scanned policies both work</span>
         </button>
       </section>
+
+      <Dashboard />
 
       <section className="how">
         {[
